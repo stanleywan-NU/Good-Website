@@ -439,7 +439,7 @@ const LIMITUS_TIMELINE: { month: string; blocks: TimelineBlock[] }[] = [
         kind: "text",
         text: "We also met weekly with our mentor Bob McCune, the general manager of Top Shelf Orthopedics. He gave us feedback and sent us materials to build our prototypes.",
       },
-      { kind: "photos", items: [{ src: "/limitus/mar-mentor-meeting.jpg", w: 1206, h: 1292, alt: "Meeting with our mentor" }] },
+      { kind: "photos", items: [{ src: "/limitus/mar-mentor-meeting.jpg", w: 992, h: 1063, alt: "Meeting with our mentor" }] },
       {
         kind: "photos",
         items: [{ src: "/limitus/mar-sketch-1.jpg", w: 1280, h: 977, alt: "Refined brace sketch" }],

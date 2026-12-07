@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import Image from "next/image";
 
@@ -2033,6 +2033,50 @@ export default function Home() {
   const introSubStyle: React.CSSProperties =
     introExpanding ? {} : { fontSize: 34 * cardScale };
 
+  // "Wan." sits under "Stanley" while the box is closed and beside it once
+  // open. Rather than letting the line wrap (which flips the moment the
+  // growing box is wide enough), the name is always one unwrapped line and
+  // "Wan." is slid between the two spots with a transform driven by --ip —
+  // the same registered, transitioned number that sweeps the yellow circle —
+  // so the two move together. The h1's height follows --ip too (two lines
+  // closed, one open) so what's below it tracks the move. The slide's
+  // horizontal distance is "Wan."'s natural offset in the one-line layout,
+  // in em so it stays right at any card scale; measured once the font is in.
+  const [wanDx, setWanDx] = useState(0);
+  const wanRef = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const measure = () => {
+      const el = wanRef.current;
+      const h1 = el?.parentElement;
+      if (!el || !h1) return;
+      const fs = parseFloat(getComputedStyle(h1).fontSize);
+      if (fs > 0) setWanDx(el.offsetLeft / fs);
+    };
+    measure();
+    document.fonts?.ready.then(measure);
+  }, []);
+  const renderIntroName = (ref?: React.Ref<HTMLSpanElement>) => (
+    <h1
+      className="relative m-0 text-[124px] leading-[0.88] font-bold tracking-tighter whitespace-nowrap"
+      style={{
+        ...introNameStyle,
+        ...coveredStroke(0.04),
+        height: "calc(0.88em * (2 - var(--ip)))",
+      }}
+    >
+      Stanley{" "}
+      <span
+        ref={ref}
+        className="inline-block"
+        style={{
+          transform: `translate(calc((1 - var(--ip)) * ${-wanDx}em), calc((1 - var(--ip)) * 0.88em))`,
+        }}
+      >
+        Wan.
+      </span>
+    </h1>
+  );
+
   return (
     <>
     <div
@@ -2249,12 +2293,7 @@ export default function Home() {
                   Hi, my name is
                 </span>
               )}
-              <h1
-                className="m-0 text-[124px] leading-[0.88] font-bold tracking-tighter"
-                style={{ ...introNameStyle, ...coveredStroke(0.04) }}
-              >
-                Stanley Wan.
-              </h1>
+              {renderIntroName(wanRef)}
               {!introExpanding && (
                 <p
                   className="m-0 text-[34px] leading-snug font-normal tracking-tight"
@@ -2344,12 +2383,7 @@ export default function Home() {
                     Hi, my name is
                   </span>
                 )}
-                <h1
-                  className="m-0 text-[124px] leading-[0.88] font-bold tracking-tighter"
-                  style={{ ...introNameStyle, ...coveredStroke(0.04) }}
-                >
-                  Stanley Wan.
-                </h1>
+                {renderIntroName()}
                 {!introExpanding && (
                   <p
                     className="m-0 text-[34px] leading-snug font-normal tracking-tight"

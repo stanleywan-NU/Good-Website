@@ -753,6 +753,8 @@ const ABOUT_SECTIONS: { title: string; items: React.ReactNode[] }[] = [
   },
 ];
 
+const INTRO_ICON_BASELINE_NUDGE: Record<string, number> = { email: 5, resume: 1 };
+
 function IntroLinkIcon({ name }: { name: string }) {
   switch (name) {
     case "email":
@@ -2231,7 +2233,7 @@ export default function Home() {
                 decorative circle (which hangs past the box's edge) can't
                 stretch the scrollable height. */}
             <div className={`absolute inset-0 z-10 overflow-x-hidden ${introExpanding && expandSettled ? "overflow-y-auto overscroll-contain" : "overflow-y-hidden"}`}>
-            <div className={`z-10 flex ${introExpanding ? "flex-row flex-wrap items-center gap-x-10 gap-y-5" : "flex-col gap-3"} ${introExpanding && expandSettled ? "pb-28" : ""}`} style={introGroupStyle}>
+            <div className={`z-10 flex ${introExpanding ? "flex-row flex-wrap items-baseline gap-x-10 gap-y-5" : "flex-col gap-3"} ${introExpanding && expandSettled ? "pb-28" : ""}`} style={introGroupStyle}>
               {!introExpanding && (
                 <span
                   className="text-[34px] leading-none font-normal tracking-tight"
@@ -2258,6 +2260,11 @@ export default function Home() {
                       onMouseDown={(e) => e.stopPropagation()}
                       onMouseUp={(e) => e.stopPropagation()}
                       className="group relative block h-8 w-8 opacity-80 transition-opacity hover:opacity-100"
+                      // Each icon's artwork stops a different distance above
+                      // the bottom of its box (the envelope has the most empty
+                      // space under it), so nudge them down until the drawn
+                      // bottoms all sit on the name's baseline.
+                      style={{ transform: `translateY(${INTRO_ICON_BASELINE_NUDGE[link.key] ?? 0}px)` }}
                     >
                       <IntroLinkIcon name={link.key} />
                       {link.key === "resume" && (
@@ -2270,7 +2277,7 @@ export default function Home() {
                 </div>
               )}
               {introExpanding && expandSettled && (
-                <div className="intro-subtitle-fade-in mt-2 flex w-full max-w-[900px] basis-full flex-col gap-10">
+                <div className="intro-subtitle-fade-in mt-8 flex w-full max-w-[900px] basis-full flex-col gap-10">
                   {ABOUT_SECTIONS.map((section) => (
                     <section key={section.title} className="flex flex-col gap-4">
                       <h2 className="text-4xl font-bold">{section.title}</h2>
@@ -2313,7 +2320,7 @@ export default function Home() {
                 opacity: introExpanding && expandSettled ? 0 : 1,
               }}
             >
-              <div className={`flex ${introExpanding ? "flex-row flex-wrap items-center gap-x-10 gap-y-5" : "flex-col gap-3"}`} style={introGroupStyle}>
+              <div className={`flex ${introExpanding ? "flex-row flex-wrap items-baseline gap-x-10 gap-y-5" : "flex-col gap-3"}`} style={introGroupStyle}>
                 {!introExpanding && (
                   <span
                     className="text-[34px] leading-none font-normal tracking-tight"

@@ -141,8 +141,8 @@ const FADE_DURATION = 240;
 // before the others.
 const EXPAND_EASING = "cubic-bezier(0.4, 0.1, 0.45, 1)";
 // Final size of the name box's yellow circle once open, as a fraction of its
-// resting size (radius 85cqw): 0.26 puts its radius near 22% of the box width.
-const INTRO_CIRCLE_OPEN_SCALE = 0.26;
+// resting size (radius 85cqw): 0.32 puts its radius near 27% of the box width.
+const INTRO_CIRCLE_OPEN_SCALE = 0.32;
 // Pushed-aside cards use this *exact* duration and curve too, not a
 // different one — that was tried (a faster, fast-starting ease on the
 // push alone) to make the push read as more immediate, but it broke a
@@ -2208,10 +2208,6 @@ export default function Home() {
                 } as React.CSSProperties
               }
             >
-            {/* The scroll layer is separate from the clip wrapper so the big
-                decorative circle (which hangs past the box's edge) can't
-                stretch the scrollable height. */}
-            <div className={`absolute inset-0 z-10 overflow-x-hidden ${introExpanding && expandSettled ? "overflow-y-auto overscroll-contain" : "overflow-y-hidden"}`}>
             {/* Decorative only. Resting: its centre sits on the box's bottom-
                 left corner, so just a quarter of it shows. Open: it slides
                 across the box while shrinking, to rest on the top-right
@@ -2219,8 +2215,8 @@ export default function Home() {
                 top percentages (which track the box live as it grows, so no
                 cqw-vs-transition race) and the shrink is a unitless scale;
                 the clip-path on the recolored layer below runs the same
-                numbers on the same clock. It lives in the scroll layer so it
-                scrolls away with the page instead of sitting over the text. */}
+                numbers on the same clock. It sits outside the scroll layer on
+                purpose: the page scrolls past it, and it stays in the corner. */}
             <div
               aria-hidden
               className="pointer-events-none absolute aspect-square w-[170cqw] rounded-full"
@@ -2231,7 +2227,11 @@ export default function Home() {
                 transform: `translate(-50%, -50%) scale(calc(1 - var(--ip) * ${1 - INTRO_CIRCLE_OPEN_SCALE}))`,
               }}
             />
-            <div className={`z-10 flex flex-col gap-3 ${introExpanding && expandSettled ? "pb-28" : ""}`} style={introGroupStyle}>
+            {/* The scroll layer is separate from the clip wrapper so the big
+                decorative circle (which hangs past the box's edge) can't
+                stretch the scrollable height. */}
+            <div className={`absolute inset-0 z-10 overflow-x-hidden ${introExpanding && expandSettled ? "overflow-y-auto overscroll-contain" : "overflow-y-hidden"}`}>
+            <div className={`z-10 flex ${introExpanding ? "flex-row flex-wrap items-center gap-x-10 gap-y-5" : "flex-col gap-3"} ${introExpanding && expandSettled ? "pb-28" : ""}`} style={introGroupStyle}>
               {!introExpanding && (
                 <span
                   className="text-[34px] leading-none font-normal tracking-tight"
@@ -2247,7 +2247,7 @@ export default function Home() {
                 Stanley Wan.
               </h1>
               {introExpanding && expandSettled && (
-                <div className="intro-subtitle-fade-in mt-1 flex items-center gap-6">
+                <div className="intro-subtitle-fade-in flex items-center gap-6">
                   {INTRO_LINKS.map((link) => (
                     <a
                       key={link.key}
@@ -2270,7 +2270,7 @@ export default function Home() {
                 </div>
               )}
               {introExpanding && expandSettled && (
-                <div className="intro-subtitle-fade-in mt-10 flex max-w-[900px] flex-col gap-10">
+                <div className="intro-subtitle-fade-in mt-2 flex w-full max-w-[900px] basis-full flex-col gap-10">
                   {ABOUT_SECTIONS.map((section) => (
                     <section key={section.title} className="flex flex-col gap-4">
                       <h2 className="text-4xl font-bold">{section.title}</h2>
@@ -2308,9 +2308,12 @@ export default function Home() {
                 clipPath: `circle(calc(85cqw * (1 - var(--ip) * ${1 - INTRO_CIRCLE_OPEN_SCALE})) at calc(var(--ip) * 100%) calc(100% - var(--ip) * 100%))`,
                 color: coveredColor,
                 textShadow: coveredTextShadow,
+                // Its copy of the name doesn't scroll, so once the page is open
+                // (and the circle is parked clear of the name) it steps aside.
+                opacity: introExpanding && expandSettled ? 0 : 1,
               }}
             >
-              <div className="flex flex-col gap-3" style={introGroupStyle}>
+              <div className={`flex ${introExpanding ? "flex-row flex-wrap items-center gap-x-10 gap-y-5" : "flex-col gap-3"}`} style={introGroupStyle}>
                 {!introExpanding && (
                   <span
                     className="text-[34px] leading-none font-normal tracking-tight"
@@ -2325,15 +2328,6 @@ export default function Home() {
                 >
                   Stanley Wan.
                 </h1>
-                {introExpanding && expandSettled && (
-                  <div className="intro-subtitle-fade-in mt-1 flex items-center gap-6">
-                    {INTRO_LINKS.map((link) => (
-                      <span key={link.key} className="block h-8 w-8 opacity-80">
-                        <IntroLinkIcon name={link.key} />
-                      </span>
-                    ))}
-                  </div>
-                )}
               </div>
             </div>
             </div>

@@ -711,7 +711,7 @@ const LIMITUS_PAGE: { title: string; date?: string; meta?: string; blocks: Proje
 // also what makes these track the name's own light/dark and covered/
 // on-the-circle recoloring without any isDark branching of their own.
 const INTRO_LINKS: { key: string; label: string; href: string; external: boolean }[] = [
-  { key: "email", label: "Email", href: "mailto:stanleywan2007@gmail.com", external: false },
+  { key: "email", label: "Email", href: "mailto:stanleywan2029@u.northwestern.edu", external: false },
   { key: "github", label: "GitHub", href: "https://github.com/stanleywan-NU", external: true },
   { key: "linkedin", label: "LinkedIn", href: "https://www.linkedin.com/in/stanleywan2007", external: true },
   { key: "resume", label: "Resume", href: "/resume.pdf", external: true },

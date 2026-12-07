@@ -1196,6 +1196,10 @@ export default function Home() {
   // pure white/black.
   const coveredColor = bg;
   const coveredTextShadow = "none";
+  // The small lines are too thin to carry the beige-plus-outline treatment
+  // (it blurs at that size), so over the circle they stay solid ink in light
+  // mode. Dark mode keeps the page color, which already reads cleanly.
+  const coveredSmallColor = isDark ? bg : INK;
   // Light mode only: beige text alone vanishes on the pale yellow, so the
   // covered copy gets an outline in the same ink color as the name's own
   // text. paint-order puts the stroke behind the fill so it only grows the
@@ -2027,11 +2031,11 @@ export default function Home() {
       : "none",
   };
   const introLeadStyle: React.CSSProperties =
-    introExpanding ? {} : { fontSize: 26 * cardScale };
+    introExpanding ? {} : { fontSize: 30 * cardScale };
   const introNameStyle: React.CSSProperties =
     introExpanding ? {} : { fontSize: 124 * cardScale };
   const introSubStyle: React.CSSProperties =
-    introExpanding ? {} : { fontSize: 26 * cardScale };
+    introExpanding ? {} : { fontSize: 30 * cardScale };
 
   return (
     <>
@@ -2243,8 +2247,8 @@ export default function Home() {
             <div className={`z-10 flex ${introExpanding ? "flex-row flex-wrap items-baseline gap-x-10 gap-y-5" : "flex-col gap-3"} ${introExpanding && expandSettled ? "pb-28" : ""}`} style={introGroupStyle}>
               {!introExpanding && (
                 <span
-                  className="m-0 text-[26px] leading-snug font-normal tracking-tight"
-                  style={{ ...introLeadStyle, ...coveredStroke(0.06) }}
+                  className="m-0 text-[30px] leading-snug font-normal tracking-tight"
+                  style={introLeadStyle}
                 >
                   Hi, my name is
                 </span>
@@ -2257,8 +2261,8 @@ export default function Home() {
               </h1>
               {!introExpanding && (
                 <p
-                  className="m-0 text-[26px] leading-snug font-normal tracking-tight"
-                  style={{ ...introSubStyle, ...coveredStroke(0.06) }}
+                  className="m-0 text-[30px] leading-snug font-normal tracking-tight"
+                  style={introSubStyle}
                 >
                   I&apos;m a designer in Chicago, originally from the Bay Area.
                 </p>
@@ -2338,8 +2342,8 @@ export default function Home() {
               <div className={`flex ${introExpanding ? "flex-row flex-wrap items-baseline gap-x-10 gap-y-5" : "flex-col gap-3"}`} style={introGroupStyle}>
                 {!introExpanding && (
                   <span
-                    className="m-0 text-[26px] leading-snug font-normal tracking-tight"
-                    style={{ ...introLeadStyle, ...coveredStroke(0.06) }}
+                    className="m-0 text-[30px] leading-snug font-normal tracking-tight"
+                    style={{ ...introLeadStyle, color: coveredSmallColor }}
                   >
                     Hi, my name is
                   </span>
@@ -2352,8 +2356,8 @@ export default function Home() {
                 </h1>
                 {!introExpanding && (
                   <p
-                    className="m-0 text-[26px] leading-snug font-normal tracking-tight"
-                    style={{ ...introSubStyle, ...coveredStroke(0.06) }}
+                    className="m-0 text-[30px] leading-snug font-normal tracking-tight"
+                    style={{ ...introSubStyle, color: coveredSmallColor }}
                   >
                     I&apos;m a designer in Chicago, originally from the Bay Area.
                   </p>

@@ -2022,7 +2022,7 @@ export default function Home() {
       : "none",
   };
   const introLeadStyle: React.CSSProperties =
-    introExpanding ? {} : { fontSize: 34 * cardScale };
+    introExpanding ? {} : { fontSize: 22 * cardScale };
   const introNameStyle: React.CSSProperties =
     introExpanding ? {} : { fontSize: 124 * cardScale };
   const introSubStyle: React.CSSProperties =
@@ -2238,7 +2238,7 @@ export default function Home() {
             <div className={`z-10 flex ${introExpanding ? "flex-row flex-wrap items-baseline gap-x-10 gap-y-5" : "flex-col gap-3"} ${introExpanding && expandSettled ? "pb-28" : ""}`} style={introGroupStyle}>
               {!introExpanding && (
                 <span
-                  className="text-[34px] leading-none font-normal tracking-tight"
+                  className="m-0 text-[22px] leading-snug font-normal tracking-tight"
                   style={introLeadStyle}
                 >
                   Hi, my name is
@@ -2333,7 +2333,7 @@ export default function Home() {
               <div className={`flex ${introExpanding ? "flex-row flex-wrap items-baseline gap-x-10 gap-y-5" : "flex-col gap-3"}`} style={introGroupStyle}>
                 {!introExpanding && (
                   <span
-                    className="text-[34px] leading-none font-normal tracking-tight"
+                    className="m-0 text-[22px] leading-snug font-normal tracking-tight"
                     style={introLeadStyle}
                   >
                     Hi, my name is
@@ -2348,7 +2348,7 @@ export default function Home() {
                 {!introExpanding && (
                   <p
                     className="m-0 text-[22px] leading-snug font-normal tracking-tight"
-                    style={{ ...introSubStyle, color: BLACK, textShadow: "none" }}
+                    style={introSubStyle}
                   >
                     I&apos;m a designer in Chicago, originally from the Bay Area.
                   </p>

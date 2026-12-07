@@ -2027,11 +2027,11 @@ export default function Home() {
       : "none",
   };
   const introLeadStyle: React.CSSProperties =
-    introExpanding ? {} : { fontSize: 22 * cardScale };
+    introExpanding ? {} : { fontSize: 26 * cardScale };
   const introNameStyle: React.CSSProperties =
     introExpanding ? {} : { fontSize: 124 * cardScale };
   const introSubStyle: React.CSSProperties =
-    introExpanding ? {} : { fontSize: 22 * cardScale };
+    introExpanding ? {} : { fontSize: 26 * cardScale };
 
   return (
     <>
@@ -2243,7 +2243,7 @@ export default function Home() {
             <div className={`z-10 flex ${introExpanding ? "flex-row flex-wrap items-baseline gap-x-10 gap-y-5" : "flex-col gap-3"} ${introExpanding && expandSettled ? "pb-28" : ""}`} style={introGroupStyle}>
               {!introExpanding && (
                 <span
-                  className="m-0 text-[22px] leading-snug font-normal tracking-tight"
+                  className="m-0 text-[26px] leading-snug font-normal tracking-tight"
                   style={{ ...introLeadStyle, ...coveredStroke(0.06) }}
                 >
                   Hi, my name is
@@ -2257,7 +2257,7 @@ export default function Home() {
               </h1>
               {!introExpanding && (
                 <p
-                  className="m-0 text-[22px] leading-snug font-normal tracking-tight"
+                  className="m-0 text-[26px] leading-snug font-normal tracking-tight"
                   style={{ ...introSubStyle, ...coveredStroke(0.06) }}
                 >
                   I&apos;m a designer in Chicago, originally from the Bay Area.
@@ -2338,7 +2338,7 @@ export default function Home() {
               <div className={`flex ${introExpanding ? "flex-row flex-wrap items-baseline gap-x-10 gap-y-5" : "flex-col gap-3"}`} style={introGroupStyle}>
                 {!introExpanding && (
                   <span
-                    className="m-0 text-[22px] leading-snug font-normal tracking-tight"
+                    className="m-0 text-[26px] leading-snug font-normal tracking-tight"
                     style={{ ...introLeadStyle, ...coveredStroke(0.06) }}
                   >
                     Hi, my name is
@@ -2352,7 +2352,7 @@ export default function Home() {
                 </h1>
                 {!introExpanding && (
                   <p
-                    className="m-0 text-[22px] leading-snug font-normal tracking-tight"
+                    className="m-0 text-[26px] leading-snug font-normal tracking-tight"
                     style={{ ...introSubStyle, ...coveredStroke(0.06) }}
                   >
                     I&apos;m a designer in Chicago, originally from the Bay Area.

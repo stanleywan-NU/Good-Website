@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import Image from "next/image";
+import { cardDocumentTitle, cardIndexFromPath, cardPath } from "./cards";
 
 // Page background (the empty space around/between boxes) — a warm cream in
 // light mode, a warm near-black in dark mode.
@@ -1033,7 +1034,12 @@ function GlodeskTour({ fg, borderColor, gap }: { fg: string; borderColor: string
   );
 }
 
-export default function Home() {
+// `initialIndex` is the box a deep link (/limitus, /profile, ...) opens on
+// load; null on the plain home page.
+export default function Home({ initialIndex = null }: { initialIndex?: number | null }) {
+  // A visitor arriving on a box's own link skips the long opening sequence
+  // and lands straight on the row, which then opens that box.
+  const skipIntro = initialIndex !== null;
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [progress, setProgress] = useState(0);
   const [shrinkT, setShrinkT] = useState(0);
@@ -1051,16 +1057,16 @@ export default function Home() {
   // opacity — it's an exact geometric match, nothing to visibly animate
   // there), then its button/progress-bar pop in during "chrome", then the
   // cards during "boxes".
-  const [dotsVisible, setDotsVisible] = useState(false);
-  const [squareExpanded, setSquareExpanded] = useState(false);
-  const [introPhase, setIntroPhase] = useState<"blank" | "intro" | "chrome" | "boxes">("blank");
+  const [dotsVisible, setDotsVisible] = useState(skipIntro);
+  const [squareExpanded, setSquareExpanded] = useState(skipIntro);
+  const [introPhase, setIntroPhase] = useState<"blank" | "intro" | "chrome" | "boxes">(skipIntro ? "boxes" : "blank");
   // True once the cards' own pop-in transition has fully finished. Until
   // then the track needs a real (if numerically identity) `transform` to
   // animate through; once true, that's cleared entirely (see the track's
   // style below) — any specified transform value, even a no-op one, gives
   // position:fixed descendants a new containing block, which would break
   // the click-to-expand cards' math (computed relative to the viewport).
-  const [cardsSettled, setCardsSettled] = useState(false);
+  const [cardsSettled, setCardsSettled] = useState(skipIntro);
 
   // Click-to-expand state. `expandedIndex` is which of the 6 cards (if any)
   // is expanded. `expandRect` is that card's on-screen rect *at the moment
@@ -1128,7 +1134,7 @@ export default function Home() {
   // The custom cursor stays invisible until the whole sequence is done —
   // read by the cursor effect below instead of a React state, so showing
   // it doesn't need its own re-render.
-  const introDoneRef = useRef(false);
+  const introDoneRef = useRef(skipIntro);
 
   // Drives the entire opening sequence as one chain of absolute offsets
   // from mount. Deliberately ONE effect with no dependencies, not one per
@@ -1140,6 +1146,7 @@ export default function Home() {
   // the chain, so they silently never appeared). A single run scheduled
   // entirely up front has nothing to cancel itself.
   useEffect(() => {
+    if (skipIntro) return;
     const squareAppearsAt = INTRO_DOTS_FADE_DELAY + INTRO_DOTS_FADE_DURATION + INTRO_PRE_SQUARE_DELAY;
     const travelStartsAt = squareAppearsAt + INTRO_SQUARE_POP_DURATION + INTRO_SQUARE_HOLD;
     const expandStartsAt = travelStartsAt + INTRO_TRAVEL_DURATION + INTRO_TRAVEL_HOLD;
@@ -1191,6 +1198,7 @@ export default function Home() {
       timers.forEach((timer) => window.clearTimeout(timer));
       cancelAnimationFrame(raf);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const chromeVisible = introPhase === "chrome" || introPhase === "boxes";
@@ -1718,40 +1726,9 @@ export default function Home() {
         // reverts to whatever the stylesheet already says, hover included.
         for (const a of el.getAnimations()) a.cancel();
 
-        // Every other card slides by *exactly* the same distance the
-        // expanding card's own nearest edge travels — not "just far enough
-        // to clear it" — so the gap between that edge and the card it's
-        // pushing is the same natural flex gap at every instant of the
-        // animation, not just once it lands. (Both groups still move as
-        // one rigid block, preserving whatever spacing already existed
-        // between cards further down the line — nothing here needs to
-        // touch their gaps at all, only shift the whole block by the same
-        // fixed amount.)
-        setFadeOthers(true);
-        setExpandRect({ top: rect.top, left: rect.left, width: rect.width, height: rect.height });
-        setExpandedIndex(index);
-        setExpandGrown(false);
-        setExpandSettled(false);
-        // This first commit pins the card at its real starting rect with
-        // no transition (see the expandTransitionReady comment) — the
-        // transition only turns on, and the size/position only changes to
-        // the target, two frames later, once that pinned frame has had a
-        // chance to actually paint.
-        setExpandTransitionReady(false);
-        // The grow waits out the fade, so the clicked box is alone on screen
-        // by the time it starts moving.
-        for (const t of [growTimerRef.current, settleTimerRef.current, unfadeTimerRef.current]) {
-          if (t !== null) window.clearTimeout(t);
-        }
-        growTimerRef.current = window.setTimeout(() => {
-          requestAnimationFrame(() =>
-            requestAnimationFrame(() => {
-              setExpandTransitionReady(true);
-              setExpandGrown(true);
-              settleTimerRef.current = window.setTimeout(() => setExpandSettled(true), EXPAND_DURATION);
-            })
-          );
-        }, FADE_DURATION);
+        expandCard(index, rect);
+        window.history.pushState({ card: index }, "", cardPath(index));
+        document.title = cardDocumentTitle(index);
       }
       expandCandidate = null;
     };
@@ -1764,6 +1741,48 @@ export default function Home() {
     };
   }, []);
 
+  // Opens box `index`, growing it from `rect` (its on-screen rect right now).
+  // Used by a click on a box, by browser back/forward, and by a deep link.
+  function expandCard(
+    index: number,
+    rect: { top: number; left: number; width: number; height: number }
+  ) {
+    // Every other card slides by *exactly* the same distance the
+    // expanding card's own nearest edge travels — not "just far enough
+    // to clear it" — so the gap between that edge and the card it's
+    // pushing is the same natural flex gap at every instant of the
+    // animation, not just once it lands. (Both groups still move as
+    // one rigid block, preserving whatever spacing already existed
+    // between cards further down the line — nothing here needs to
+    // touch their gaps at all, only shift the whole block by the same
+    // fixed amount.)
+    setFadeOthers(true);
+    setExpandRect({ top: rect.top, left: rect.left, width: rect.width, height: rect.height });
+    setExpandedIndex(index);
+    setExpandGrown(false);
+    setExpandSettled(false);
+    // This first commit pins the card at its real starting rect with
+    // no transition (see the expandTransitionReady comment) — the
+    // transition only turns on, and the size/position only changes to
+    // the target, two frames later, once that pinned frame has had a
+    // chance to actually paint.
+    setExpandTransitionReady(false);
+    // The grow waits out the fade, so the clicked box is alone on screen
+    // by the time it starts moving.
+    for (const t of [growTimerRef.current, settleTimerRef.current, unfadeTimerRef.current]) {
+      if (t !== null) window.clearTimeout(t);
+    }
+    growTimerRef.current = window.setTimeout(() => {
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          setExpandTransitionReady(true);
+          setExpandGrown(true);
+          settleTimerRef.current = window.setTimeout(() => setExpandSettled(true), EXPAND_DURATION);
+        })
+      );
+    }, FADE_DURATION);
+  }
+
   // Click-to-expand open/close for the cards is driven by the native
   // mousedown/mouseup listeners above (see the state comment near
   // expandedIndex) — that's what lets opening measure the card's rect
@@ -1771,7 +1790,7 @@ export default function Home() {
   // specifically on release rather than on the synthetic click event.
   // This is only for the other two ways to close: the backdrop and Escape.
   function collapseExpanded() {
-    if (expandedIndex === null) return;
+    if (expandedIndexRef.current === null) return;
     for (const t of [growTimerRef.current, settleTimerRef.current, unfadeTimerRef.current]) {
       if (t !== null) window.clearTimeout(t);
     }
@@ -1790,11 +1809,65 @@ export default function Home() {
     }, EXPAND_DURATION);
   }
 
+  // Closing from the UI (X button, backdrop, Escape). A box opened by a click
+  // pushed its own history entry, so closing steps back out of it — which is
+  // also what the browser's Back button does, so both land in the popstate
+  // handler below. A box opened straight from a link has no such entry, so
+  // its URL is just rewritten to the home page.
+  function requestClose() {
+    if (expandedIndexRef.current === null) return;
+    if (window.history.state?.card != null) {
+      window.history.back();
+    } else {
+      window.history.replaceState({}, "", "/");
+      document.title = cardDocumentTitle(null);
+      collapseExpanded();
+    }
+  }
+
+  // Browser back/forward (and the URL generally) drives the open box.
+  useEffect(() => {
+    const handlePopState = () => {
+      const target = cardIndexFromPath(window.location.pathname);
+      document.title = cardDocumentTitle(target);
+      if (target === null) {
+        collapseExpanded();
+      } else if (expandedIndexRef.current === null) {
+        const el = document.querySelector<HTMLElement>(`[data-card-index="${target}"]`);
+        if (el) expandCard(target, el.getBoundingClientRect());
+      }
+    };
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
+
+  // Arriving on a box's own link: bring that box into view, then open it.
+  useEffect(() => {
+    if (initialIndex === null) return;
+    const timers: number[] = [];
+    const open = () => {
+      const el = document.querySelector<HTMLElement>(`[data-card-index="${initialIndex}"]`);
+      if (el) expandCard(initialIndex, el.getBoundingClientRect());
+    };
+    const track = trackRef.current;
+    const el = document.querySelector<HTMLElement>(`[data-card-index="${initialIndex}"]`);
+    if (track && el && initialIndex !== 0) {
+      // Scrolling the row shrinks the boxes (see the shrink effect), so wait
+      // that out before measuring where the box really sits.
+      track.scrollLeft += el.getBoundingClientRect().left - 48;
+      timers.push(window.setTimeout(open, SHRINK_DURATION + 200));
+    } else {
+      timers.push(window.setTimeout(open, 250));
+    }
+    return () => timers.forEach((t) => window.clearTimeout(t));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Escape closes an expanded card the same way clicking the backdrop does.
   useEffect(() => {
     if (expandedIndex === null) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") collapseExpanded();
+      if (e.key === "Escape") requestClose();
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
@@ -2306,7 +2379,7 @@ export default function Home() {
           <ExpandableCard
             index={0}
             showClose={expandedIndex === 0 && expandSettled}
-            onClose={collapseExpanded}
+            onClose={requestClose}
             closeColor={isDark ? "#ffffff" : "#000000"}
             className={`${cardBox} relative justify-center @container`}
             style={{ borderColor: borderOnBg, backgroundColor: bg, ...getExpandStyle(0) }}
@@ -2473,7 +2546,7 @@ export default function Home() {
           <ExpandableCard
             index={1}
             showClose={expandedIndex === 1 && expandSettled}
-            onClose={collapseExpanded}
+            onClose={requestClose}
             closeColor={isDark ? "#ffffff" : "#000000"}
             className={`${cardBox} justify-between gap-6`}
             style={{ borderColor: borderOnBg, backgroundColor: pastelRed, color: fg, textShadow: pastelTextShadow, ...getExpandStyle(1) }}
@@ -2506,7 +2579,7 @@ export default function Home() {
           <ExpandableCard
             index={2}
             showClose={expandedIndex === 2 && expandSettled}
-            onClose={collapseExpanded}
+            onClose={requestClose}
             closeColor={isDark ? "#ffffff" : "#000000"}
             className={`${cardBox} justify-between gap-6`}
             style={{ borderColor: borderOnBg, backgroundColor: pastelBlue, color: fg, textShadow: pastelTextShadow, ...getExpandStyle(2) }}
@@ -2612,7 +2685,7 @@ export default function Home() {
           <ExpandableCard
             index={3}
             showClose={expandedIndex === 3 && expandSettled}
-            onClose={collapseExpanded}
+            onClose={requestClose}
             closeColor={isDark ? "#ffffff" : "#000000"}
             className={`${cardBox} justify-between gap-6`}
             style={{ borderColor: borderOnBg, backgroundColor: pastelGreen, color: fg, textShadow: pastelTextShadow, ...getExpandStyle(3) }}
@@ -2666,7 +2739,7 @@ export default function Home() {
           <ExpandableCard
             index={4}
             showClose={expandedIndex === 4 && expandSettled}
-            onClose={collapseExpanded}
+            onClose={requestClose}
             closeColor={isDark ? "#ffffff" : "#000000"}
             className={`${cardBox} justify-between gap-6`}
             style={{ borderColor: borderOnBg, backgroundColor: pastelOrange, color: fg, textShadow: pastelTextShadow, ...getExpandStyle(4) }}
@@ -2700,7 +2773,7 @@ export default function Home() {
           <ExpandableCard
             index={5}
             showClose={expandedIndex === 5 && expandSettled}
-            onClose={collapseExpanded}
+            onClose={requestClose}
             closeColor={isDark ? "#ffffff" : "#000000"}
             className={`${cardBox} justify-between gap-6`}
             style={{ borderColor: borderOnBg, backgroundColor: pastelPeriwinkle, color: fg, textShadow: pastelTextShadow, ...getExpandStyle(5) }}
@@ -2741,7 +2814,7 @@ export default function Home() {
           "collapse" instead of falling through to whatever's underneath. */}
       <div
         aria-hidden={expandedIndex === null}
-        onClick={collapseExpanded}
+        onClick={requestClose}
         className="fixed inset-0 z-40"
         style={{
           pointerEvents: expandedIndex !== null ? "auto" : "none",

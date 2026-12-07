@@ -1364,21 +1364,36 @@ export default function Home() {
         ctx.lineWidth = LINE_WIDTH;
         ctx.lineJoin = "round";
         ctx.beginPath();
-        // Vertical lines: down each column through its displaced points.
-        for (let c = 0; c < gridCols; c++) {
-          for (let r = 0; r < gridRows; r++) {
-            const d = dots[c * gridRows + r];
-            if (r === 0) ctx.moveTo(d.x, d.y);
-            else ctx.lineTo(d.x, d.y);
+        // Each line is a smooth curve through its displaced points (a
+        // Catmull-Rom spline, drawn as cubic Béziers) instead of straight
+        // segments between them — so a line bends in a round arc around the
+        // cursor rather than kinking at each crossing. A line whose points
+        // are still evenly spaced and in a row stays perfectly straight.
+        const curve = (count: number, at: (i: number) => { x: number; y: number }) => {
+          const first = at(0);
+          ctx.moveTo(first.x, first.y);
+          for (let i = 0; i < count - 1; i++) {
+            const p0 = at(Math.max(i - 1, 0));
+            const p1 = at(i);
+            const p2 = at(i + 1);
+            const p3 = at(Math.min(i + 2, count - 1));
+            ctx.bezierCurveTo(
+              p1.x + (p2.x - p0.x) / 6,
+              p1.y + (p2.y - p0.y) / 6,
+              p2.x - (p3.x - p1.x) / 6,
+              p2.y - (p3.y - p1.y) / 6,
+              p2.x,
+              p2.y,
+            );
           }
+        };
+        // Vertical lines: down each column.
+        for (let c = 0; c < gridCols; c++) {
+          curve(gridRows, (r) => dots[c * gridRows + r]);
         }
         // Horizontal lines: across each row.
         for (let r = 0; r < gridRows; r++) {
-          for (let c = 0; c < gridCols; c++) {
-            const d = dots[c * gridRows + r];
-            if (c === 0) ctx.moveTo(d.x, d.y);
-            else ctx.lineTo(d.x, d.y);
-          }
+          curve(gridCols, (c) => dots[c * gridRows + r]);
         }
         ctx.stroke();
       }

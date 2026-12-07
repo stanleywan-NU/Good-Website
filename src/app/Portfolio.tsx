@@ -753,7 +753,17 @@ const ABOUT_SECTIONS: { title: string; items: React.ReactNode[] }[] = [
         <ExtLink href="https://www.beyondstyle.us/?srsltid=AY6E960YQYCzQbofQuYuZC3P-yX4AmPbVST8EWO6acPZ-kIz7CBogTj3">BeyondStyle</ExtLink>{" "}
         site by 3x.
       </>,
-      "Designed a medical-grade wrist brace for TFCC tears.",
+      <>
+        Designed a medical-grade{" "}
+        {/* Same-tab link to the Limitus box's own page. A plain <a>, so it
+            loads /limitus fresh and that deep link opens the box. (next/link
+            would keep this page's state, so the box wouldn't open.) */}
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+        <a href="/limitus" className="underline underline-offset-4">
+          wrist brace
+        </a>{" "}
+        for TFCC tears.
+      </>,
     ],
   },
   {

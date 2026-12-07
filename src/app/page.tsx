@@ -1231,9 +1231,11 @@ export default function Home() {
   // prop directly so a theme toggle doesn't need to restart its rAF loop
   // (and lose every dot's current eased position) — it just picks up the
   // new color on the next frame.
+  const isDarkRef = useRef(false);
   useEffect(() => {
     fgRef.current = fg;
-  }, [fg]);
+    isDarkRef.current = isDark;
+  }, [fg, isDark]);
 
   // A dot-grid texture that fills the empty space behind the boxes (the
   // boxes themselves are opaque, so it's naturally hidden underneath
@@ -1249,6 +1251,10 @@ export default function Home() {
     const GRID_SPACING = 28;
     const DOT_RADIUS = 1.5;
     const DOT_OPACITY = 0.35;
+    // Dark mode swaps the dots for a square grid of lines built from the
+    // very same points, so it bends away from the cursor the same way.
+    const LINE_OPACITY = 0.2;
+    const LINE_WIDTH = 1;
     const MOUSE_RADIUS = 110;
     const REPEL_FORCE = 26;
     const EASE = 0.1;
@@ -1256,6 +1262,9 @@ export default function Home() {
     let width = 0;
     let height = 0;
     let dots: { baseX: number; baseY: number; x: number; y: number }[] = [];
+    // dots is column-major: index = column * gridRows + row.
+    let gridCols = 0;
+    let gridRows = 0;
     const mouse = { x: -1000, y: -1000 };
     let raf: number;
 
@@ -1267,8 +1276,13 @@ export default function Home() {
       const startX = (width - spanX) / 2;
       const startY = (height - spanY) / 2;
       dots = [];
+      gridCols = 0;
+      gridRows = 0;
       for (let x = startX; x <= width; x += GRID_SPACING) {
+        gridCols++;
+        gridRows = 0;
         for (let y = startY; y <= height; y += GRID_SPACING) {
+          gridRows++;
           dots.push({ baseX: x, baseY: y, x, y });
         }
       }
@@ -1293,7 +1307,8 @@ export default function Home() {
 
     const render = () => {
       ctx.clearRect(0, 0, width, height);
-      ctx.globalAlpha = DOT_OPACITY;
+      const gridMode = isDarkRef.current;
+      ctx.globalAlpha = gridMode ? LINE_OPACITY : DOT_OPACITY;
       ctx.fillStyle = fgRef.current;
       // During the intro, dots repel from the traveling square instead of
       // the real cursor — same field, just a different source point (and a
@@ -1324,9 +1339,34 @@ export default function Home() {
         }
         dot.x += (targetX - dot.x) * EASE;
         dot.y += (targetY - dot.y) * EASE;
+        if (!gridMode) {
+          ctx.beginPath();
+          ctx.arc(dot.x, dot.y, DOT_RADIUS, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      if (gridMode) {
+        ctx.strokeStyle = fgRef.current;
+        ctx.lineWidth = LINE_WIDTH;
+        ctx.lineJoin = "round";
         ctx.beginPath();
-        ctx.arc(dot.x, dot.y, DOT_RADIUS, 0, Math.PI * 2);
-        ctx.fill();
+        // Vertical lines: down each column through its displaced points.
+        for (let c = 0; c < gridCols; c++) {
+          for (let r = 0; r < gridRows; r++) {
+            const d = dots[c * gridRows + r];
+            if (r === 0) ctx.moveTo(d.x, d.y);
+            else ctx.lineTo(d.x, d.y);
+          }
+        }
+        // Horizontal lines: across each row.
+        for (let r = 0; r < gridRows; r++) {
+          for (let c = 0; c < gridCols; c++) {
+            const d = dots[c * gridRows + r];
+            if (c === 0) ctx.moveTo(d.x, d.y);
+            else ctx.lineTo(d.x, d.y);
+          }
+        }
+        ctx.stroke();
       }
       raf = requestAnimationFrame(render);
     };

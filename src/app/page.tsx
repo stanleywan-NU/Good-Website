@@ -1196,10 +1196,6 @@ export default function Home() {
   // pure white/black.
   const coveredColor = bg;
   const coveredTextShadow = "none";
-  // The small lines are too thin to carry the beige-plus-outline treatment
-  // (it blurs at that size), so over the circle they stay solid ink in light
-  // mode. Dark mode keeps the page color, which already reads cleanly.
-  const coveredSmallColor = isDark ? bg : INK;
   // Light mode only: beige text alone vanishes on the pale yellow, so the
   // covered copy gets an outline in the same ink color as the name's own
   // text. paint-order puts the stroke behind the fill so it only grows the
@@ -2248,7 +2244,7 @@ export default function Home() {
               {!introExpanding && (
                 <span
                   className="m-0 text-[34px] leading-snug font-normal tracking-tight"
-                  style={introLeadStyle}
+                  style={{ ...introLeadStyle, ...coveredStroke(0.045) }}
                 >
                   Hi, my name is
                 </span>
@@ -2262,7 +2258,7 @@ export default function Home() {
               {!introExpanding && (
                 <p
                   className="m-0 text-[34px] leading-snug font-normal tracking-tight"
-                  style={introSubStyle}
+                  style={{ ...introSubStyle, ...coveredStroke(0.045) }}
                 >
                   I&apos;m a designer in Chicago, originally from the Bay Area.
                 </p>
@@ -2343,7 +2339,7 @@ export default function Home() {
                 {!introExpanding && (
                   <span
                     className="m-0 text-[34px] leading-snug font-normal tracking-tight"
-                    style={{ ...introLeadStyle, color: coveredSmallColor }}
+                    style={{ ...introLeadStyle, ...coveredStroke(0.045) }}
                   >
                     Hi, my name is
                   </span>
@@ -2357,7 +2353,7 @@ export default function Home() {
                 {!introExpanding && (
                   <p
                     className="m-0 text-[34px] leading-snug font-normal tracking-tight"
-                    style={{ ...introSubStyle, color: coveredSmallColor }}
+                    style={{ ...introSubStyle, ...coveredStroke(0.045) }}
                   >
                     I&apos;m a designer in Chicago, originally from the Bay Area.
                   </p>

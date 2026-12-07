@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import Image from "next/image";
-import { cardDocumentTitle, cardIndexFromPath, cardPath } from "./cards";
+import { CARDS, cardDocumentTitle, cardIndexFromPath, cardPath } from "./cards";
 
 // Page background (the empty space around/between boxes) — a warm cream in
 // light mode, a warm near-black in dark mode.
@@ -115,6 +115,8 @@ const MIN_CARD_SCALE = 0.85;
 // plays out over this duration on its own, even if scrolling pauses or
 // stops partway through.
 const SHRINK_DURATION = 650;
+// Fade of the curtain sheet (see `curtain`) when switching between boxes.
+const CURTAIN_DURATION = 240;
 
 // Click-to-expand: a card grows from wherever it's actually sitting (its
 // captured on-screen rect at click time) and slides to a centered panel,
@@ -725,6 +727,26 @@ function ExtLink({ href, children }: { href: string; children: React.ReactNode }
   );
 }
 
+// A link from one box to another (e.g. <CardLink to="limitus">…</CardLink>).
+// Instead of reloading, the screen fades out and the other box fades in. It
+// is still a real link (right-click, open in new tab, copy address all work).
+function CardLink({ to, children }: { to: (typeof CARDS)[number]["slug"]; children: React.ReactNode }) {
+  const index = CARDS.findIndex((c) => c.slug === to);
+  return (
+    <a
+      href={cardPath(index)}
+      className="underline underline-offset-4"
+      onClick={(e) => {
+        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        window.dispatchEvent(new CustomEvent<number>("open-card", { detail: index }));
+      }}
+    >
+      {children}
+    </a>
+  );
+}
+
 const ABOUT_SECTIONS: { title: string; items: React.ReactNode[] }[] = [
   {
     title: "Currently",
@@ -755,13 +777,7 @@ const ABOUT_SECTIONS: { title: string; items: React.ReactNode[] }[] = [
       </>,
       <>
         Designed a medical-grade{" "}
-        {/* Same-tab link to the Limitus box's own page. A plain <a>, so it
-            loads /limitus fresh and that deep link opens the box. (next/link
-            would keep this page's state, so the box wouldn't open.) */}
-        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-        <a href="/limitus" className="underline underline-offset-4">
-          wrist brace
-        </a>{" "}
+        <CardLink to="limitus">wrist brace</CardLink>{" "}
         for TFCC tears.
       </>,
     ],
@@ -1113,6 +1129,16 @@ export default function Home({ initialIndex = null }: { initialIndex?: number | 
   // True from the moment a box is clicked until it's most of the way back
   // home: everything that isn't the expanded box is faded out meanwhile.
   const [fadeOthers, setFadeOthers] = useState(false);
+  // A full-screen sheet in the page color. It's what makes a box change
+  // (opening a box from its own link, following a link between boxes)
+  // a quick fade out and in instead of replaying the grow animation. It
+  // starts opaque on a deep link, so the page fades in already open.
+  const [curtain, setCurtain] = useState(skipIntro);
+  const swapBusyRef = useRef(false);
+  // A box opened without the grow animation has no "click" rect to shrink
+  // back to; its real slot is measured when it's first closed.
+  const needsRectRefreshRef = useRef(false);
+  const cardScaleRef = useRef(1);
   // The pending "now grow" / "now fade back in" timers, so closing in the
   // middle of an opening (or vice versa) can cancel the stale ones.
   const growTimerRef = useRef<number | null>(null);
@@ -1250,6 +1276,9 @@ export default function Home({ initialIndex = null }: { initialIndex?: number | 
   const pastelYellow = isDark ? PASTEL_YELLOW_DARK : PASTEL_YELLOW;
   const pastelPeriwinkle = isDark ? PASTEL_PERIWINKLE_DARK : PASTEL_PERIWINKLE;
   const cardScale = 1 - shrinkT * (1 - MIN_CARD_SCALE);
+  useEffect(() => {
+    cardScaleRef.current = cardScale;
+  }, [cardScale]);
   // The live gap between cards in the row — same eased value driving the
   // track's own `gap` below, reused wherever something else needs to match
   // that exact spacing (see the BorderX card's two placeholder rectangles).
@@ -1801,6 +1830,23 @@ export default function Home({ initialIndex = null }: { initialIndex?: number | 
   // This is only for the other two ways to close: the backdrop and Escape.
   function collapseExpanded() {
     if (expandedIndexRef.current === null) return;
+    if (needsRectRefreshRef.current) {
+      needsRectRefreshRef.current = false;
+      const slot = document
+        .querySelector<HTMLElement>(`[data-card-index="${expandedIndexRef.current}"]`)
+        ?.parentElement?.getBoundingClientRect();
+      if (slot) {
+        // The slot is the box's resting place, minus the vertical squash the
+        // row applies while it's scrolled (see slotStyle).
+        const scale = cardScaleRef.current;
+        setExpandRect({
+          top: slot.top + (slot.height * (1 - scale)) / 2,
+          left: slot.left,
+          width: slot.width,
+          height: slot.height * scale,
+        });
+      }
+    }
     for (const t of [growTimerRef.current, settleTimerRef.current, unfadeTimerRef.current]) {
       if (t !== null) window.clearTimeout(t);
     }
@@ -1835,7 +1881,54 @@ export default function Home({ initialIndex = null }: { initialIndex?: number | 
     }
   }
 
-  // Browser back/forward (and the URL generally) drives the open box.
+  // Opens box `index` with no grow animation, already full size — used while
+  // the curtain hides the screen. Brings the box's slot into view behind the
+  // overlay too, so closing it later has somewhere sensible to shrink to.
+  function openCardInstantly(index: number) {
+    for (const t of [growTimerRef.current, settleTimerRef.current, unfadeTimerRef.current]) {
+      if (t !== null) window.clearTimeout(t);
+    }
+    const track = trackRef.current;
+    const el = document.querySelector<HTMLElement>(`[data-card-index="${index}"]`);
+    if (track && el && index !== 0) track.scrollLeft += el.getBoundingClientRect().left - 48;
+    setExpandRect({ top: 0, left: 0, width: window.innerWidth, height: window.innerHeight });
+    setExpandedIndex(index);
+    setExpandGrown(true);
+    setExpandSettled(true);
+    setFadeOthers(true);
+    // No transition for this commit (it would animate the border radius and
+    // color from the collapsed values); switched on a couple of frames later
+    // so closing the box afterwards still animates.
+    setExpandTransitionReady(false);
+    needsRectRefreshRef.current = true;
+    requestAnimationFrame(() => requestAnimationFrame(() => setExpandTransitionReady(true)));
+  }
+
+  // Switches to another box through the curtain: fade to the page color, swap
+  // while nothing's visible, fade the new box in.
+  function fadeSwap(next: number, updateHistory: boolean) {
+    if (swapBusyRef.current || expandedIndexRef.current === next) return;
+    swapBusyRef.current = true;
+    setCurtain(true);
+    window.setTimeout(() => {
+      openCardInstantly(next);
+      if (updateHistory) {
+        // Replace rather than push, so Back/X from here still return home.
+        const pushed = window.history.state?.card != null;
+        window.history.replaceState(pushed ? { card: next } : {}, "", cardPath(next));
+      }
+      document.title = cardDocumentTitle(next);
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          setCurtain(false);
+          swapBusyRef.current = false;
+        })
+      );
+    }, CURTAIN_DURATION);
+  }
+
+  // Browser back/forward (and the URL generally) drives the open box, and
+  // <CardLink>s ask for a box through the "open-card" event.
   useEffect(() => {
     const handlePopState = () => {
       const target = cardIndexFromPath(window.location.pathname);
@@ -1845,31 +1938,31 @@ export default function Home({ initialIndex = null }: { initialIndex?: number | 
       } else if (expandedIndexRef.current === null) {
         const el = document.querySelector<HTMLElement>(`[data-card-index="${target}"]`);
         if (el) expandCard(target, el.getBoundingClientRect());
+      } else {
+        fadeSwap(target, false);
       }
     };
+    const handleOpenCard = (e: Event) => {
+      fadeSwap((e as CustomEvent<number>).detail, true);
+    };
     window.addEventListener("popstate", handlePopState);
-    return () => window.removeEventListener("popstate", handlePopState);
+    window.addEventListener("open-card", handleOpenCard);
+    return () => {
+      window.removeEventListener("popstate", handlePopState);
+      window.removeEventListener("open-card", handleOpenCard);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Arriving on a box's own link: bring that box into view, then open it.
-  useEffect(() => {
+  // Arriving on a box's own link: the page loads already open, and just fades
+  // in (no grow animation). Runs before the first paint, so the closed row
+  // never flashes.
+  useLayoutEffect(() => {
     if (initialIndex === null) return;
-    const timers: number[] = [];
-    const open = () => {
-      const el = document.querySelector<HTMLElement>(`[data-card-index="${initialIndex}"]`);
-      if (el) expandCard(initialIndex, el.getBoundingClientRect());
-    };
-    const track = trackRef.current;
-    const el = document.querySelector<HTMLElement>(`[data-card-index="${initialIndex}"]`);
-    if (track && el && initialIndex !== 0) {
-      // Scrolling the row shrinks the boxes (see the shrink effect), so wait
-      // that out before measuring where the box really sits.
-      track.scrollLeft += el.getBoundingClientRect().left - 48;
-      timers.push(window.setTimeout(open, SHRINK_DURATION + 200));
-    } else {
-      timers.push(window.setTimeout(open, 250));
-    }
-    return () => timers.forEach((t) => window.clearTimeout(t));
+    // Intentional: opening before the first paint is the whole point.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    openCardInstantly(initialIndex);
+    requestAnimationFrame(() => requestAnimationFrame(() => setCurtain(false)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -2237,6 +2330,16 @@ export default function Home({ initialIndex = null }: { initialIndex?: number | 
       className="relative h-screen w-full overflow-hidden font-sans"
       style={{ backgroundColor: bg, color: fg }}
     >
+      <div
+        aria-hidden
+        className="fixed inset-0 z-[60]"
+        style={{
+          backgroundColor: bg,
+          opacity: curtain ? 1 : 0,
+          pointerEvents: curtain ? "auto" : "none",
+          transition: `opacity ${CURTAIN_DURATION}ms ease`,
+        }}
+      />
       <canvas
         ref={bgCanvasRef}
         className="pointer-events-none absolute inset-0 z-0"

@@ -1199,7 +1199,9 @@ export default function Home() {
   // Light mode only: beige text alone vanishes on the pale yellow, so the
   // covered copy gets an outline in the same ink color as the name's own
   // text. paint-order puts the stroke behind the fill so it only grows the
-  // glyphs outward instead of eating into the beige.
+  // glyphs outward instead of eating into the beige. The uncovered copy
+  // gets the very same stroke (same color as its fill, so it just thickens
+  // the letters) so the weight doesn't change where text crosses the circle.
   const coveredStroke = (em: number): React.CSSProperties =>
     isDark ? {} : { WebkitTextStroke: `${em}em ${INK}`, paintOrder: "stroke fill" };
   // Every box/button outline: black in light mode, white in dark mode — the
@@ -2242,21 +2244,21 @@ export default function Home() {
               {!introExpanding && (
                 <span
                   className="m-0 text-[22px] leading-snug font-normal tracking-tight"
-                  style={introLeadStyle}
+                  style={{ ...introLeadStyle, ...coveredStroke(0.06) }}
                 >
                   Hi, my name is
                 </span>
               )}
               <h1
                 className="m-0 text-[124px] leading-[0.88] font-bold tracking-tighter"
-                style={introNameStyle}
+                style={{ ...introNameStyle, ...coveredStroke(0.04) }}
               >
                 Stanley Wan.
               </h1>
               {!introExpanding && (
                 <p
                   className="m-0 text-[22px] leading-snug font-normal tracking-tight"
-                  style={introSubStyle}
+                  style={{ ...introSubStyle, ...coveredStroke(0.06) }}
                 >
                   I&apos;m a designer in Chicago, originally from the Bay Area.
                 </p>
@@ -2337,7 +2339,7 @@ export default function Home() {
                 {!introExpanding && (
                   <span
                     className="m-0 text-[22px] leading-snug font-normal tracking-tight"
-                    style={{ ...introLeadStyle, ...coveredStroke(0.1) }}
+                    style={{ ...introLeadStyle, ...coveredStroke(0.06) }}
                   >
                     Hi, my name is
                   </span>
@@ -2351,7 +2353,7 @@ export default function Home() {
                 {!introExpanding && (
                   <p
                     className="m-0 text-[22px] leading-snug font-normal tracking-tight"
-                    style={{ ...introSubStyle, ...coveredStroke(0.1) }}
+                    style={{ ...introSubStyle, ...coveredStroke(0.06) }}
                   >
                     I&apos;m a designer in Chicago, originally from the Bay Area.
                   </p>

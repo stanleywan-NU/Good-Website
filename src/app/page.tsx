@@ -1196,6 +1196,12 @@ export default function Home() {
   // pure white/black.
   const coveredColor = bg;
   const coveredTextShadow = "none";
+  // Light mode only: beige text alone vanishes on the pale yellow, so the
+  // covered copy gets an outline in the same ink color as the name's own
+  // text. paint-order puts the stroke behind the fill so it only grows the
+  // glyphs outward instead of eating into the beige.
+  const coveredStroke = (em: number): React.CSSProperties =>
+    isDark ? {} : { WebkitTextStroke: `${em}em ${INK}`, paintOrder: "stroke fill" };
   // Every box/button outline: black in light mode, white in dark mode — the
   // fixed-fill pastel boxes would lose their black outline against a dark
   // page background otherwise, same reasoning as the bg-blended boxes.
@@ -2331,21 +2337,21 @@ export default function Home() {
                 {!introExpanding && (
                   <span
                     className="m-0 text-[22px] leading-snug font-normal tracking-tight"
-                    style={introLeadStyle}
+                    style={{ ...introLeadStyle, ...coveredStroke(0.1) }}
                   >
                     Hi, my name is
                   </span>
                 )}
                 <h1
                   className="m-0 text-[124px] leading-[0.88] font-bold tracking-tighter"
-                  style={introNameStyle}
+                  style={{ ...introNameStyle, ...coveredStroke(0.04) }}
                 >
                   Stanley Wan.
                 </h1>
                 {!introExpanding && (
                   <p
                     className="m-0 text-[22px] leading-snug font-normal tracking-tight"
-                    style={introSubStyle}
+                    style={{ ...introSubStyle, ...coveredStroke(0.1) }}
                   >
                     I&apos;m a designer in Chicago, originally from the Bay Area.
                   </p>

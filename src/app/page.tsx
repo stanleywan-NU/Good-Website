@@ -28,8 +28,6 @@ const PASTEL_GREEN = "#a8e0b8";
 const PASTEL_GREEN_DARK = "#5fa878";
 const PASTEL_ORANGE = "#ffcfa0";
 const PASTEL_ORANGE_DARK = "#d99a4e";
-const PASTEL_OLIVE = "#cde29c";
-const PASTEL_OLIVE_DARK = "#8aac39";
 const PASTEL_PERIWINKLE = "#b7b0e8";
 const PASTEL_PERIWINKLE_DARK = "#5546b9";
 // Decorative accent circle in the name box's bottom-right corner (not a
@@ -1228,7 +1226,6 @@ export default function Home() {
   const pastelGreen = isDark ? PASTEL_GREEN_DARK : PASTEL_GREEN;
   const pastelOrange = isDark ? PASTEL_ORANGE_DARK : PASTEL_ORANGE;
   const pastelYellow = isDark ? PASTEL_YELLOW_DARK : PASTEL_YELLOW;
-  const pastelOlive = isDark ? PASTEL_OLIVE_DARK : PASTEL_OLIVE;
   const pastelPeriwinkle = isDark ? PASTEL_PERIWINKLE_DARK : PASTEL_PERIWINKLE;
   const cardScale = 1 - shrinkT * (1 - MIN_CARD_SCALE);
   // The live gap between cards in the row — same eased value driving the
@@ -2668,7 +2665,7 @@ export default function Home() {
             onClose={collapseExpanded}
             closeColor={isDark ? "#ffffff" : "#000000"}
             className={`${cardBox} justify-between gap-6`}
-            style={{ borderColor: borderOnBg, backgroundColor: pastelOlive, color: fg, textShadow: pastelTextShadow, ...getExpandStyle(4) }}
+            style={{ borderColor: borderOnBg, backgroundColor: pastelOrange, color: fg, textShadow: pastelTextShadow, ...getExpandStyle(4) }}
           >
             <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden">
               {expandedIndex === 4 && expandSettled ? (
@@ -2729,27 +2726,6 @@ export default function Home() {
           </ExpandableCard>
         </div>
           <GroupLabel text="Projects" hidden={fadeOthers} bg={bg} />
-        </div>
-
-        <div className="my-4 shrink-0" style={{ ...slotStyle(CARD_WIDTH, 6), marginLeft: trackGap }}>
-          <ExpandableCard
-            index={6}
-            showClose={expandedIndex === 6 && expandSettled}
-            onClose={collapseExpanded}
-            closeColor={isDark ? "#ffffff" : "#000000"}
-            className={`${cardBox} justify-center gap-4`}
-            style={{ borderColor: borderOnBg, backgroundColor: pastelOrange, color: fg, textShadow: pastelTextShadow, ...getExpandStyle(6) }}
-          >
-            <span className="text-[22px] font-bold" style={unstretch(6)}>
-              About
-            </span>
-            <p className="m-0 text-[15px] leading-relaxed" style={unstretch(6)}>
-              Product designer &amp; content strategist, currently splitting time between Rising Team and BorderX Lab&apos;s BeyondStyle.
-            </p>
-            <span className="text-[13px]" style={unstretch(6)}>
-              [ Full bio coming soon ]
-            </span>
-          </ExpandableCard>
         </div>
       </div>
 

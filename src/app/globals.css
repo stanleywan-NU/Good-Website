@@ -155,3 +155,11 @@ body {
 .intro-subtitle-fade-in {
   animation: intro-subtitle-fade-in 500ms ease-out both;
 }
+
+
+/* Progress of the name box's yellow circle (0 resting, 1 open); see page.tsx. */
+@property --ip {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}

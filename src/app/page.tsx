@@ -140,6 +140,9 @@ const FADE_DURATION = 240;
 // the corner radius, the border fade — so none of them can look "done"
 // before the others.
 const EXPAND_EASING = "cubic-bezier(0.4, 0.1, 0.45, 1)";
+// Final size of the name box's yellow circle once open, as a fraction of its
+// resting size (radius 85cqw): 0.26 puts its radius near 22% of the box width.
+const INTRO_CIRCLE_OPEN_SCALE = 0.26;
 // Pushed-aside cards use this *exact* duration and curve too, not a
 // different one — that was tried (a faster, fast-starting ease on the
 // push alone) to make the push read as more immediate, but it broke a
@@ -2190,41 +2193,44 @@ export default function Home() {
                 card's outer corner like every other box's. The wrapper
                 covers exactly the card's padding box, so the children's
                 absolute offsets resolve exactly as they did before. */}
-            <div className="absolute inset-0 overflow-hidden rounded-[21px]">
-            {/* Decorative only — centered on the box's corner via right/
-                bottom 0 plus a self-translate, so it stays anchored there
-                regardless of size. Diameter is 170cqw (cqw, not a plain %,
-                specifically so it shares the same reference box as the
-                clip-path below — see the clipped layer's own comment).
-                Once expanded, `right` goes negative to nudge the whole
-                circle a bit further right than its resting corner anchor —
-                deliberately with NO transition of its own. `right`'s value
-                is in cqw, which the browser already recomputes every paint
-                frame as the box's own width transition runs, so it tracks
-                that resize live and lands exactly when the resize does; an
-                explicit `transition: right` here would race that live
-                cqw recompute with its own separately-timed interpolation
-                of the same property, which is what caused the earlier lag
-                and the circle visibly still settling after the box had
-                already stopped. The clip-path's own center below has to
-                move the same way, for the same reason — see its comment. */}
             <div
-              aria-hidden
-              className="pointer-events-none absolute bottom-0 aspect-square w-[170cqw] translate-x-1/2 translate-y-1/2 rounded-full"
-              style={{
-                backgroundColor: pastelYellow,
-                right: introShiftUp ? "-8cqw" : 0,
-                // Gone once the About page has settled: it's a scrolling,
-                // single-color page, which the two-tone circle can't follow.
-                opacity: introExpanding && expandSettled ? 0 : 1,
-                transition: "opacity 400ms ease-out",
-              }}
-            />
-
+              className="absolute inset-0 overflow-hidden rounded-[21px]"
+              style={
+                {
+                  // 0 = resting (circle on the bottom-left corner), 1 = open
+                  // (circle on the top-right). One registered number, eased by
+                  // a normal CSS transition, that both circle layers read in
+                  // calc() — so their cqw sizes stay live as the box grows,
+                  // which a transition on the size itself can't do (it pins
+                  // the pixel value from the instant it starts).
+                  "--ip": introShiftUp ? 1 : 0,
+                  transition: expandTransitionReady ? `--ip ${EXPAND_DURATION}ms ${EXPAND_EASING}` : "none",
+                } as React.CSSProperties
+              }
+            >
             {/* The scroll layer is separate from the clip wrapper so the big
                 decorative circle (which hangs past the box's edge) can't
                 stretch the scrollable height. */}
-            <div className={`absolute inset-0 z-10 ${introExpanding && expandSettled ? "overflow-y-auto overscroll-contain" : "overflow-hidden"}`}>
+            <div className={`absolute inset-0 z-10 overflow-x-hidden ${introExpanding && expandSettled ? "overflow-y-auto overscroll-contain" : "overflow-y-hidden"}`}>
+            {/* Decorative only. Resting: its centre sits on the box's bottom-
+                left corner, so just a quarter of it shows. Open: it slides
+                across the box while shrinking, to rest on the top-right
+                corner — clear of the text. The centre is placed with left/
+                top percentages (which track the box live as it grows, so no
+                cqw-vs-transition race) and the shrink is a unitless scale;
+                the clip-path on the recolored layer below runs the same
+                numbers on the same clock. It lives in the scroll layer so it
+                scrolls away with the page instead of sitting over the text. */}
+            <div
+              aria-hidden
+              className="pointer-events-none absolute aspect-square w-[170cqw] rounded-full"
+              style={{
+                backgroundColor: pastelYellow,
+                left: "calc(var(--ip) * 100%)",
+                top: "calc(100% - var(--ip) * 100%)",
+                transform: `translate(-50%, -50%) scale(calc(1 - var(--ip) * ${1 - INTRO_CIRCLE_OPEN_SCALE}))`,
+              }}
+            />
             <div className={`z-10 flex flex-col gap-3 ${introExpanding && expandSettled ? "pb-28" : ""}`} style={introGroupStyle}>
               {!introExpanding && (
                 <span
@@ -2299,11 +2305,9 @@ export default function Home() {
               aria-hidden
               className="pointer-events-none absolute inset-0 z-20 flex flex-col justify-center p-10"
               style={{
-                clipPath: `circle(85cqw at ${introShiftUp ? "108%" : "100%"} 100%)`,
+                clipPath: `circle(calc(85cqw * (1 - var(--ip) * ${1 - INTRO_CIRCLE_OPEN_SCALE})) at calc(var(--ip) * 100%) calc(100% - var(--ip) * 100%))`,
                 color: coveredColor,
                 textShadow: coveredTextShadow,
-                opacity: introExpanding && expandSettled ? 0 : 1,
-                transition: "opacity 400ms ease-out",
               }}
             >
               <div className="flex flex-col gap-3" style={introGroupStyle}>

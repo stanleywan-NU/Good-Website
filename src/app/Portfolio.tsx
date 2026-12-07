@@ -1138,6 +1138,12 @@ export default function Home({ initialIndex = null }: { initialIndex?: number | 
   // A box opened without the grow animation has no "click" rect to shrink
   // back to; its real slot is measured when it's first closed.
   const needsRectRefreshRef = useRef(false);
+  // True only while the open box has its own history entry *made by this
+  // page load* (opened by a click or by Forward). history.state can't tell us
+  // that: it survives a reload, but the entry before it then belongs to the
+  // previous page load, and stepping "back" into it reloads the whole site
+  // (replaying the opening sequence).
+  const pushedRef = useRef(false);
   const cardScaleRef = useRef(1);
   // The pending "now grow" / "now fade back in" timers, so closing in the
   // middle of an opening (or vice versa) can cancel the stale ones.
@@ -1183,6 +1189,19 @@ export default function Home({ initialIndex = null }: { initialIndex?: number | 
   // entirely up front has nothing to cancel itself.
   useEffect(() => {
     if (skipIntro) return;
+    // Arriving by the browser's Back/Forward buttons (e.g. stepping back out
+    // of a box after a reload) isn't a first visit — go straight to the
+    // finished page instead of replaying the opening sequence.
+    const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+    if (nav?.type === "back_forward") {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setDotsVisible(true);
+      setSquareExpanded(true);
+      setIntroPhase("boxes");
+      setCardsSettled(true);
+      introDoneRef.current = true;
+      return;
+    }
     const squareAppearsAt = INTRO_DOTS_FADE_DELAY + INTRO_DOTS_FADE_DURATION + INTRO_PRE_SQUARE_DELAY;
     const travelStartsAt = squareAppearsAt + INTRO_SQUARE_POP_DURATION + INTRO_SQUARE_HOLD;
     const expandStartsAt = travelStartsAt + INTRO_TRAVEL_DURATION + INTRO_TRAVEL_HOLD;
@@ -1767,6 +1786,7 @@ export default function Home({ initialIndex = null }: { initialIndex?: number | 
 
         expandCard(index, rect);
         window.history.pushState({ card: index }, "", cardPath(index));
+        pushedRef.current = true;
         document.title = cardDocumentTitle(index);
       }
       expandCandidate = null;
@@ -1872,7 +1892,7 @@ export default function Home({ initialIndex = null }: { initialIndex?: number | 
   // its URL is just rewritten to the home page.
   function requestClose() {
     if (expandedIndexRef.current === null) return;
-    if (window.history.state?.card != null) {
+    if (pushedRef.current) {
       window.history.back();
     } else {
       window.history.replaceState({}, "", "/");
@@ -1914,8 +1934,7 @@ export default function Home({ initialIndex = null }: { initialIndex?: number | 
       openCardInstantly(next);
       if (updateHistory) {
         // Replace rather than push, so Back/X from here still return home.
-        const pushed = window.history.state?.card != null;
-        window.history.replaceState(pushed ? { card: next } : {}, "", cardPath(next));
+        window.history.replaceState(pushedRef.current ? { card: next } : {}, "", cardPath(next));
       }
       document.title = cardDocumentTitle(next);
       requestAnimationFrame(() =>
@@ -1934,10 +1953,13 @@ export default function Home({ initialIndex = null }: { initialIndex?: number | 
       const target = cardIndexFromPath(window.location.pathname);
       document.title = cardDocumentTitle(target);
       if (target === null) {
+        pushedRef.current = false;
         collapseExpanded();
       } else if (expandedIndexRef.current === null) {
         const el = document.querySelector<HTMLElement>(`[data-card-index="${target}"]`);
         if (el) expandCard(target, el.getBoundingClientRect());
+        // Only a Forward step lands here, onto an entry this page load made.
+        pushedRef.current = true;
       } else {
         fadeSwap(target, false);
       }

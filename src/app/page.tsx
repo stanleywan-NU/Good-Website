@@ -456,7 +456,7 @@ const LIMITUS_TIMELINE: { month: string; blocks: TimelineBlock[] }[] = [
     blocks: [
       {
         kind: "text",
-        text: "For our first iteration, Kyle and I took our two March sketches and mixed the best ideas from each into one hybrid. We never bought any parts. Everything we built with came from Mr. McCune.",
+        text: "Kyle and I took the best ideas from our two sketches in March to build the first iteration using the materials Mr. McCune sent us. Prototype 1 was made using neoprene, velcro, and D-rings.",
       },
       {
         kind: "photos",

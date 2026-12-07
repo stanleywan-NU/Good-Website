@@ -2025,6 +2025,8 @@ export default function Home() {
     introExpanding ? {} : { fontSize: 34 * cardScale };
   const introNameStyle: React.CSSProperties =
     introExpanding ? {} : { fontSize: 124 * cardScale };
+  const introSubStyle: React.CSSProperties =
+    introExpanding ? {} : { fontSize: 22 * cardScale };
 
   return (
     <>
@@ -2248,6 +2250,14 @@ export default function Home() {
               >
                 Stanley Wan.
               </h1>
+              {!introExpanding && (
+                <p
+                  className="m-0 text-[22px] leading-snug font-normal tracking-tight"
+                  style={introSubStyle}
+                >
+                  I&apos;m a designer in Chicago, originally from the Bay Area.
+                </p>
+              )}
               {introExpanding && expandSettled && (
                 <div className="intro-subtitle-fade-in flex items-center gap-6">
                   {INTRO_LINKS.map((link) => (
@@ -2335,6 +2345,14 @@ export default function Home() {
                 >
                   Stanley Wan.
                 </h1>
+                {!introExpanding && (
+                  <p
+                    className="m-0 text-[22px] leading-snug font-normal tracking-tight"
+                    style={{ ...introSubStyle, color: BLACK, textShadow: "none" }}
+                  >
+                    I&apos;m a designer in Chicago, originally from the Bay Area.
+                  </p>
+                )}
               </div>
             </div>
             </div>

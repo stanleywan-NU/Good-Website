@@ -620,7 +620,7 @@ function ProjectPage({
     // content scrolls under the close button instead of being cropped by
     // the card's padding. overscroll-contain keeps a scroll that hits the
     // end from chaining into the page behind.
-    <div className="absolute inset-0 overflow-y-auto overscroll-contain">
+    <div className="no-scrollbar absolute inset-0 overflow-y-auto overscroll-contain">
       <article className="intro-subtitle-fade-in mx-auto flex max-w-[720px] flex-col gap-8 px-6 pt-28 pb-28">
         <header className="flex items-baseline justify-between gap-6">
           <h1 className="text-5xl leading-tight font-bold sm:text-6xl">
@@ -2232,7 +2232,7 @@ export default function Home() {
             {/* The scroll layer is separate from the clip wrapper so the big
                 decorative circle (which hangs past the box's edge) can't
                 stretch the scrollable height. */}
-            <div className={`absolute inset-0 z-10 overflow-x-hidden ${introExpanding && expandSettled ? "overflow-y-auto overscroll-contain" : "overflow-y-hidden"}`}>
+            <div className={`no-scrollbar absolute inset-0 z-10 overflow-x-hidden ${introExpanding && expandSettled ? "overflow-y-auto overscroll-contain" : "overflow-y-hidden"}`}>
             <div className={`z-10 flex ${introExpanding ? "flex-row flex-wrap items-baseline gap-x-10 gap-y-5" : "flex-col gap-3"} ${introExpanding && expandSettled ? "pb-28" : ""}`} style={introGroupStyle}>
               {!introExpanding && (
                 <span

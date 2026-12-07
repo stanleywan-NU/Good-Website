@@ -539,7 +539,7 @@ const LIMITUS_TIMELINE: { month: string; blocks: TimelineBlock[] }[] = [
 // group ("Internships", "Projects"). It's absolutely positioned into the
 // padding below the cards, so it adds nothing to the cards' own height, and
 // fades with the other boxes when one is opened.
-function GroupLabel({ text, hidden }: { text: string; hidden: boolean }) {
+function GroupLabel({ text, hidden, bg }: { text: string; hidden: boolean; bg: string }) {
   return (
     <div
       aria-hidden
@@ -550,8 +550,17 @@ function GroupLabel({ text, hidden }: { text: string; hidden: boolean }) {
         transition: "opacity 240ms ease-out",
       }}
     >
-      <div className="h-px w-full" style={{ backgroundColor: "currentColor", opacity: 0.25 }} />
-      <span className="text-xs font-semibold tracking-[0.14em] uppercase opacity-60">{text}</span>
+      {/* A solid 2px rule, much stronger than the background grid's hairlines
+          (which it would otherwise blend into in dark mode). */}
+      <div className="h-[2px] w-full rounded-full" style={{ backgroundColor: "currentColor", opacity: 0.7 }} />
+      {/* The label sits on a patch of the page color so the grid doesn't run
+          through the letters. */}
+      <span
+        className="-ml-1.5 self-start rounded px-1.5 py-0.5 text-xs font-semibold tracking-[0.14em] uppercase"
+        style={{ backgroundColor: bg }}
+      >
+        <span className="opacity-80">{text}</span>
+      </span>
     </div>
   );
 }
@@ -1278,10 +1287,15 @@ export default function Home() {
       dots = [];
       gridCols = 0;
       gridRows = 0;
-      for (let x = startX; x <= width; x += GRID_SPACING) {
+      // Start at or past the top-left corner and run past the bottom-right
+      // (in whole steps, so the centered layout is unchanged) so the grid
+      // reaches every edge of the screen instead of stopping short of them.
+      const firstX = startX - Math.ceil(startX / GRID_SPACING) * GRID_SPACING;
+      const firstY = startY - Math.ceil(startY / GRID_SPACING) * GRID_SPACING;
+      for (let x = firstX; x <= width + GRID_SPACING; x += GRID_SPACING) {
         gridCols++;
         gridRows = 0;
-        for (let y = startY; y <= height; y += GRID_SPACING) {
+        for (let y = firstY; y <= height + GRID_SPACING; y += GRID_SPACING) {
           gridRows++;
           dots.push({ baseX: x, baseY: y, x, y });
         }
@@ -2574,7 +2588,7 @@ export default function Home() {
             )}
           </ExpandableCard>
         </div>
-          <GroupLabel text="Internships" hidden={fadeOthers} />
+          <GroupLabel text="Internships" hidden={fadeOthers} bg={bg} />
         </div>
 
         <div className="relative flex shrink-0 items-stretch" style={{ gap: trackGap, marginLeft: trackGap, ...groupWidth(3) }}>
@@ -2699,7 +2713,7 @@ export default function Home() {
             )}
           </ExpandableCard>
         </div>
-          <GroupLabel text="Projects" hidden={fadeOthers} />
+          <GroupLabel text="Projects" hidden={fadeOthers} bg={bg} />
         </div>
 
         <div className="my-4 shrink-0" style={{ ...slotStyle(CARD_WIDTH, 6), marginLeft: trackGap }}>

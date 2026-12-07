@@ -700,6 +700,56 @@ const INTRO_LINKS: { key: string; label: string; href: string; external: boolean
   { key: "resume", label: "Resume", href: "/resume.pdf", external: true },
 ];
 
+// The expanded name box: a short "currently / previously / free time" page.
+// Links are plain underlined anchors, the same style as the project pages.
+function ExtLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">
+      {children}
+    </a>
+  );
+}
+
+const ABOUT_SECTIONS: { title: string; items: React.ReactNode[] }[] = [
+  {
+    title: "Currently",
+    items: [
+      <>
+        Brand &amp; Marketing Ambassador at <ExtLink href="https://www.jukebox.am/">Jukebox.am</ExtLink>, organizing promotional events and
+        creating content. So far, we&apos;ve driven thousands of new downloads across Northwestern and other universities.
+      </>,
+      <>
+        Editor for the Insights branch at{" "}
+        <ExtLink href="https://www.grcglobalgroup.com/kellogg">Global Research and Consulting Group</ExtLink>, advising members through their
+        quarter-long projects spanning sustainability, development, and ESG topics.
+      </>,
+    ],
+  },
+  {
+    title: "Previously",
+    items: [
+      <>
+        Product design intern at <ExtLink href="https://risingteam.com/">Rising Team</ExtLink>, where I brought a new team building kit from
+        idea to production.
+      </>,
+      <>
+        Growth Marketing intern at BorderX Lab, where I devised new content strategies for social media and GEO optimization. Grew TikTok
+        views by 10x and DAU on the{" "}
+        <ExtLink href="https://www.beyondstyle.us/?srsltid=AY6E960YQYCzQbofQuYuZC3P-yX4AmPbVST8EWO6acPZ-kIz7CBogTj3">BeyondStyle</ExtLink>{" "}
+        site by 3x.
+      </>,
+      "Designed a medical-grade wrist brace for TFCC tears.",
+    ],
+  },
+  {
+    title: "In my free time",
+    items: [
+      "I like skiing, tennis, basketball, and mixed martial arts.",
+      "I also love designing interfaces for cool apps. Shoot me an email if you want to collaborate!",
+    ],
+  },
+];
+
 function IntroLinkIcon({ name }: { name: string }) {
   switch (name) {
     case "email":
@@ -2164,10 +2214,18 @@ export default function Home() {
               style={{
                 backgroundColor: pastelYellow,
                 right: introShiftUp ? "-8cqw" : 0,
+                // Gone once the About page has settled: it's a scrolling,
+                // single-color page, which the two-tone circle can't follow.
+                opacity: introExpanding && expandSettled ? 0 : 1,
+                transition: "opacity 400ms ease-out",
               }}
             />
 
-            <div className="z-10 flex flex-col gap-3" style={introGroupStyle}>
+            {/* The scroll layer is separate from the clip wrapper so the big
+                decorative circle (which hangs past the box's edge) can't
+                stretch the scrollable height. */}
+            <div className={`absolute inset-0 z-10 ${introExpanding && expandSettled ? "overflow-y-auto overscroll-contain" : "overflow-hidden"}`}>
+            <div className={`z-10 flex flex-col gap-3 ${introExpanding && expandSettled ? "pb-28" : ""}`} style={introGroupStyle}>
               {!introExpanding && (
                 <span
                   className="text-[34px] leading-none font-normal tracking-tight"
@@ -2206,45 +2264,22 @@ export default function Home() {
                 </div>
               )}
               {introExpanding && expandSettled && (
-                <span
-                  className="intro-subtitle-fade-in mt-14 block text-left leading-[0.95] tracking-tight font-normal"
-                  style={{ fontSize: "clamp(36px, 5.5vw, 86px)" }}
-                >
-                  I&apos;m studying <span className="font-bold">Cognitive + Computer Science</span> at{" "}
-                  {/* data-cursor-melt (not onMouseDown/up stopPropagation,
-                      like the other icon links use) is what gives this the
-                      exact same hover-grow/press-shrink the cards get —
-                      the global mousedown/mouseup listeners key off the
-                      *closest* [data-cursor-melt] ancestor, and this anchor
-                      is nested inside the card's own one, so as the closest
-                      match it shadows the card for this element specifically:
-                      no data-card-index on it means neither the expand-
-                      candidate nor the collapse-on-release branch ever
-                      fires from a click here, while the press/release scale
-                      animation still runs. Stopping propagation would have
-                      blocked that animation from ever reaching the listener
-                      at all, which is why this one doesn't do that. */}
-                  <a
-                    href="https://www.northwestern.edu/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="Northwestern University"
-                    data-cursor-melt
-                    className="inline-block align-baseline no-underline transition-transform duration-200 ease-out hover:scale-[1.035]"
-                    style={{ textDecoration: "none" }}
-                  >
-                    <Image
-                      src="/northwestern-thumb.jpg"
-                      alt="N"
-                      width={200}
-                      height={200}
-                      className="inline-block rounded-[0.12em]"
-                      style={{ width: "0.82em", height: "0.82em", transform: "translateY(-0.02em)" }}
-                    />
-                  </a>
-                  orthwestern University
-                </span>
+                <div className="intro-subtitle-fade-in mt-10 flex max-w-[900px] flex-col gap-10">
+                  {ABOUT_SECTIONS.map((section) => (
+                    <section key={section.title} className="flex flex-col gap-4">
+                      <h2 className="text-4xl font-bold">{section.title}</h2>
+                      <ul className="flex list-disc flex-col gap-4 pl-6 text-xl leading-snug">
+                        {section.items.map((item, k) => (
+                          <li key={k} className="pl-1">
+                            {item}
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  ))}
+                </div>
               )}
+            </div>
             </div>
 
             {/* An exact duplicate of the text above, recolored (white in
@@ -2267,6 +2302,8 @@ export default function Home() {
                 clipPath: `circle(85cqw at ${introShiftUp ? "108%" : "100%"} 100%)`,
                 color: coveredColor,
                 textShadow: coveredTextShadow,
+                opacity: introExpanding && expandSettled ? 0 : 1,
+                transition: "opacity 400ms ease-out",
               }}
             >
               <div className="flex flex-col gap-3" style={introGroupStyle}>
@@ -2292,31 +2329,6 @@ export default function Home() {
                       </span>
                     ))}
                   </div>
-                )}
-                {introExpanding && expandSettled && (
-                  <span
-                    className="intro-subtitle-fade-in mt-14 block text-left leading-[0.95] tracking-tight font-normal"
-                    style={{ fontSize: "clamp(36px, 5.5vw, 86px)" }}
-                  >
-                    I&apos;m studying <span className="font-bold">Cognitive + Computer Science</span> at{" "}
-                    {/* A plain spacer, not the logo — this logo is a
-                        fixed-color badge, not text, so it never needed the
-                        two-tone recolor this duplicate layer exists to give
-                        everything else; an actual second <img> here, even
-                        made invisible, was still a real image element
-                        sitting on top of the real, interactive one (z-20
-                        over z-10) wherever the circle mask reached it. A
-                        bare sized span can't do that — it's not an image at
-                        all — while still holding the same width/height so
-                        "orthwestern University" lines up with the real
-                        copy. */}
-                    <span
-                      aria-hidden
-                      className="inline-block align-baseline"
-                      style={{ width: "0.82em", height: "0.82em" }}
-                    />
-                    orthwestern University
-                  </span>
                 )}
               </div>
             </div>

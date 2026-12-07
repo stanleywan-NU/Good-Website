@@ -1190,15 +1190,12 @@ export default function Home() {
   // fixed across themes, so this is what keeps their contents readable in
   // both — matching how the name box's own text already flipped.
   const fg = isDark ? WHITE : INK;
-  // Name-box text specifically where it crosses the accent circle: white in
-  // light mode, black in dark mode — the opposite of `fg`, not a shade of
-  // it, so it reads as a deliberate cutout rather than a contrast tweak.
-  const coveredColor = isDark ? BLACK : WHITE;
-  // White-on-pale-yellow (light mode) is the low-contrast case here — dark
-  // mode's black-on-gold already reads fine on its own. Same recipe as
-  // pastelTextShadow below, just the other theme, for the same reason: a
-  // soft dark shadow, not a color change, to keep it legible at a glance.
-  const coveredTextShadow = isDark ? "none" : "0 1px 3px rgba(0,0,0,0.45)";
+  // Name-box text specifically where it crosses the accent circle: the box's
+  // own background color (beige in light mode, the dark page color in dark
+  // mode), so it reads as a cutout through the circle rather than a separate
+  // pure white/black.
+  const coveredColor = bg;
+  const coveredTextShadow = "none";
   // Every box/button outline: black in light mode, white in dark mode — the
   // fixed-fill pastel boxes would lose their black outline against a dark
   // page background otherwise, same reasoning as the bg-blended boxes.

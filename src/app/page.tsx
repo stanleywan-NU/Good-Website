@@ -456,25 +456,29 @@ const LIMITUS_TIMELINE: { month: string; blocks: TimelineBlock[] }[] = [
     blocks: [
       {
         kind: "text",
-        text: "The first prototype was built from parts of the braces we bought. It supports ulnar deviation, compresses the ulna and radius, and adds slight resistance to supination.",
+        text: "For our first iteration, Kyle and I took our two March sketches and mixed the best ideas from each into one hybrid. We never bought any parts. Everything we built with came from Mr. McCune.",
       },
-      {
-        kind: "photos",
-        items: [
-          { src: "/limitus/apr-prototype-1a.jpg", w: 1280, h: 1707, alt: "First prototype, worn" },
-          { src: "/limitus/apr-prototype-1b.jpg", w: 1280, h: 1707, alt: "First prototype, side view" },
-        ],
-      },
-      {
-        kind: "text",
-        text: "Mr. McCune gave us feedback and sent materials. We cut the loop around the thumb from the sketch, since it could limit movement or press on nerves, and built a second prototype from the raw materials.",
-      },
-      { kind: "photos", items: [{ src: "/limitus/apr-revised-sketch.jpg", w: 1280, h: 1030, alt: "Revised sketch without the thumb loop" }] },
       {
         kind: "photos",
         items: [
           { src: "/limitus/apr-workspace.jpg", w: 1280, h: 1305, alt: "Our workspace and materials" },
-          { src: "/limitus/apr-cut-pieces.jpg", w: 1280, h: 1813, alt: "Second prototype cut from raw materials" },
+          { src: "/limitus/apr-cut-pieces.jpg", w: 1280, h: 1813, alt: "First iteration cut from the materials Mr. McCune sent" },
+        ],
+      },
+      {
+        kind: "text",
+        text: "Mr. McCune's feedback sent us back to the sketch for a second iteration. The thumb loop had to go, since it could limit movement or press on nerves. In its place we added a longer strap and an ulnar deviation pad.",
+      },
+      { kind: "photos", items: [{ src: "/limitus/apr-revised-sketch.jpg", w: 1280, h: 1030, alt: "Revised sketch without the thumb loop" }] },
+      {
+        kind: "text",
+        text: "The second iteration supports ulnar deviation, compresses the ulna and radius, and adds slight resistance to supination.",
+      },
+      {
+        kind: "photos",
+        items: [
+          { src: "/limitus/apr-prototype-1a.jpg", w: 1280, h: 1707, alt: "Second iteration, worn" },
+          { src: "/limitus/apr-prototype-1b.jpg", w: 1280, h: 1707, alt: "Second iteration, side view" },
         ],
       },
     ],

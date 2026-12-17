@@ -70,20 +70,19 @@ const INTRO_SQUARE_POP_DURATION = 300;
 const INTRO_SQUARE_HOLD = 800;
 const INTRO_TRAVEL_DURATION = 550;
 const INTRO_TRAVEL_HOLD = 80;
-const INTRO_EXPAND_DURATION = 220;
+const INTRO_EXPAND_DURATION = 320;
 const INTRO_SQUARE_SIZE = 56;
 // Less than rounded-3xl's 24px — at this size, 24px still reads as
 // noticeably rounded without going all the way to a circle. Transitions
 // up to 24px alongside width/height so it lands on the chrome box's
 // actual rounded-3xl by the time it's that size.
 const INTRO_SQUARE_RADIUS = 18;
-const INTRO_CHROME_RADIUS = 24;
-// Sizes below match the chrome box's own fixed-content natural size
-// (button + 220px progress row + padding + border) — if that content ever
-// changes, these should be re-measured.
-const INTRO_CHROME_WIDTH = 274;
-const INTRO_CHROME_HEIGHT = 118;
-const INTRO_CHROME_TOP = 24;
+const INTRO_CHROME_RADIUS = 0;
+// The top bar's exact size and position, so the intro square can turn into
+// it without a visible swap.
+const INTRO_CHROME_WIDTH = "calc(100vw + 6px)";
+const INTRO_CHROME_HEIGHT = 70;
+const INTRO_CHROME_TOP = -3;
 const INTRO_CHROME_POP_DURATION = 250;
 const INTRO_POP_EASING = "cubic-bezier(0.34, 1.56, 0.64, 1)";
 const INTRO_CARDS_DELAY = 100;
@@ -193,6 +192,10 @@ function easeInOutCubic(t: number) {
 function computeExpandTarget() {
   return { targetLeft: 0, targetTop: 0, targetWidth: window.innerWidth, targetHeight: window.innerHeight };
 }
+
+// The top bar's links, styled like the Internships/Projects labels.
+const NAV_LINK =
+  "rounded-lg px-1.5 py-2 text-[11px] font-semibold tracking-[0.1em] whitespace-nowrap uppercase opacity-75 transition-[scale,opacity] duration-200 hover:scale-[1.035] hover:opacity-100 min-[520px]:px-3 min-[520px]:text-[13px] min-[520px]:tracking-[0.14em]";
 
 const PEAKS = [8, 14, 11, 18, 24, 16, 11, 9, 12, 20, 26, 32, 27, 21, 14, 10, 13, 8];
 
@@ -1638,6 +1641,7 @@ export default function Home({ initialIndex = null }: { initialIndex?: number | 
       const half = CURSOR_SIZE / 2;
       let isOverTarget = false;
       for (const el of meltTargets) {
+        if (el.closest("[data-chrome-hidden]")) continue;
         const rect = el.getBoundingClientRect();
         if (
           currentPos.x + half >= rect.left &&
@@ -1910,7 +1914,8 @@ export default function Home({ initialIndex = null }: { initialIndex?: number | 
     }
     const track = trackRef.current;
     const el = document.querySelector<HTMLElement>(`[data-card-index="${index}"]`);
-    if (track && el && index !== 0) track.scrollLeft += el.getBoundingClientRect().left - 48;
+    if (track && index === 0) track.scrollLeft = 0;
+    else if (track && el) track.scrollLeft += el.getBoundingClientRect().left - 48;
     setExpandRect({ top: 0, left: 0, width: window.innerWidth, height: window.innerHeight });
     setExpandedIndex(index);
     setExpandGrown(true);
@@ -1937,6 +1942,36 @@ export default function Home({ initialIndex = null }: { initialIndex?: number | 
         window.history.replaceState(pushedRef.current ? { card: next } : {}, "", cardPath(next));
       }
       document.title = cardDocumentTitle(next);
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          setCurtain(false);
+          swapBusyRef.current = false;
+        })
+      );
+    }, CURTAIN_DURATION);
+  }
+
+  // The bar's "Work": slide the row to the first work box. The target is
+  // where that box ends up once the row has shrunk from being scrolled.
+  function showWork() {
+    trackRef.current?.scrollTo({ left: CARD_WIDTH * MIN_CARD_SCALE + SMALL_GAP, behavior: "smooth" });
+  }
+
+  function showStart() {
+    trackRef.current?.scrollTo({ left: 0, behavior: "smooth" });
+  }
+
+  // The bar's "About": the name box may be scrolled away, so fade across to
+  // it rather than growing it from off screen.
+  function openAbout() {
+    if (swapBusyRef.current || expandedIndexRef.current !== null) return;
+    swapBusyRef.current = true;
+    setCurtain(true);
+    window.setTimeout(() => {
+      openCardInstantly(0);
+      window.history.pushState({ card: 0 }, "", cardPath(0));
+      pushedRef.current = true;
+      document.title = cardDocumentTitle(0);
       requestAnimationFrame(() =>
         requestAnimationFrame(() => {
           setCurtain(false);
@@ -2417,53 +2452,34 @@ export default function Home({ initialIndex = null }: { initialIndex?: number | 
         </div>
       )}
 
-      <div
+      <header
         // z-30: below an expanded card (z-index 50, see getExpandStyle) and
-        // the click-catcher, so a box that fills the screen covers this
-        // chrome too instead of growing out from underneath it.
-        className="absolute top-6 left-1/2 z-30 -translate-x-1/2 rounded-3xl border-[3px] px-6 py-4"
+        // the click-catcher, so a box that fills the screen covers the bar.
+        className="absolute -top-[3px] -right-[3px] -left-[3px] z-30 border-[3px] px-3 min-[520px]:px-6"
+        data-chrome-hidden={chromeVisible && !fadeOthers ? undefined : true}
         style={{
+          height: INTRO_CHROME_HEIGHT,
           borderColor: borderOnBg,
           backgroundColor: bg,
           opacity: chromeVisible && !fadeOthers ? 1 : 0,
-          // Only while a box is open: the chrome otherwise snaps in with no
+          // Only while a box is open: the bar otherwise snaps in with no
           // transition of its own (see the comment just below).
           transition: expandedIndex !== null ? `opacity ${FADE_DURATION}ms ease-out` : undefined,
           pointerEvents: chromeVisible && !fadeOthers ? "auto" : "none",
         }}
       >
-        {/* The chrome box above snaps in the instant the intro square lands
-            (no transition on its own opacity) since the two are an exact
-            geometric match — nothing to visibly animate there. This inner
-            wrapper is what actually pops in, a beat later, once introPhase
-            reaches "chrome". */}
+        {/* The bar snaps in the instant the intro square lands (no transition
+            on its own opacity) since the two are an exact geometric match.
+            This inner wrapper is what pops in a beat later. */}
         <div
-          className="flex flex-col items-center gap-2.5"
+          className="grid h-full grid-cols-[1fr_auto_1fr] items-center"
           style={{
             opacity: chromeVisible ? 1 : 0,
-            transform: chromeVisible ? "scale(1)" : "scale(0.6)",
+            transform: chromeVisible ? "scale(1)" : "scale(0.92)",
             transition: `opacity ${INTRO_CHROME_POP_DURATION}ms ${INTRO_POP_EASING}, transform ${INTRO_CHROME_POP_DURATION}ms ${INTRO_POP_EASING}`,
           }}
         >
-          <button
-            ref={toggleBtnRef}
-            onClick={toggleTheme}
-            data-cursor-melt
-            className="flex h-9 w-9 items-center justify-center rounded-xl border-[3px] p-0 transition-transform duration-200 hover:scale-[1.12]"
-            style={{ borderColor: borderOnBg, backgroundColor: bg, color: fg }}
-          >
-            {isDark ? (
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke={fg} strokeWidth="2" strokeLinecap="round">
-                <circle cx="12" cy="12" r="4" />
-                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
-              </svg>
-            ) : (
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke={fg} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-              </svg>
-            )}
-          </button>
-          <div className="flex h-[34px] w-[220px] items-center justify-center gap-[3px]">
+          <div aria-hidden className="col-start-1 row-start-1 hidden h-[34px] items-center gap-[3px] justify-self-start md:flex">
             {PEAKS.map((peak, i) => {
               const active = i < activeCount;
               return (
@@ -2478,8 +2494,49 @@ export default function Home({ initialIndex = null }: { initialIndex?: number | 
               );
             })}
           </div>
+          <nav className="col-start-2 row-start-1 flex items-center gap-0.5 min-[520px]:gap-4">
+            <button type="button" data-cursor-melt onClick={showWork} className={NAV_LINK}>
+              Work
+            </button>
+            <button type="button" data-cursor-melt onClick={openAbout} className={NAV_LINK}>
+              About
+            </button>
+            <button
+              type="button"
+              data-cursor-melt
+              aria-label="Back to the start"
+              onClick={showStart}
+              className="mx-1 h-9 w-9 shrink-0 rounded-full border-[3px] transition-transform duration-200 hover:scale-[1.035]"
+              style={{ borderColor: borderOnBg, backgroundColor: pastelYellow }}
+            />
+            {/* Nothing behind this one yet. */}
+            <button type="button" data-cursor-melt className={NAV_LINK}>
+              And?
+            </button>
+            <a href="/resume.pdf" target="_blank" rel="noopener noreferrer" data-cursor-melt className={NAV_LINK}>
+              Resume
+            </a>
+          </nav>
+          <button
+            ref={toggleBtnRef}
+            onClick={toggleTheme}
+            data-cursor-melt
+            className="col-start-3 flex h-9 w-9 items-center row-start-1 justify-self-end justify-center rounded-xl border-[3px] p-0 transition-transform duration-200 hover:scale-[1.12]"
+            style={{ borderColor: borderOnBg, backgroundColor: bg, color: fg }}
+          >
+            {isDark ? (
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke={fg} strokeWidth="2" strokeLinecap="round">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+              </svg>
+            ) : (
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke={fg} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+              </svg>
+            )}
+          </button>
         </div>
-      </div>
+      </header>
 
       <div
         ref={trackRef}
@@ -2498,7 +2555,7 @@ export default function Home({ initialIndex = null }: { initialIndex?: number | 
         // already wanted.
         className="hscroll-track absolute inset-x-0 bottom-0 flex items-stretch overflow-x-auto overflow-y-hidden overscroll-x-none px-12 pb-14"
         style={{
-          top: 100,
+          top: 84,
           gap: trackGap,
           opacity: introPhase === "boxes" ? 1 : 0,
           transform: cardsSettled

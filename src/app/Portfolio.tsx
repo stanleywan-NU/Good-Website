@@ -193,6 +193,19 @@ function computeExpandTarget() {
   return { targetLeft: 0, targetTop: 0, targetWidth: window.innerWidth, targetHeight: window.innerHeight };
 }
 
+// The personal mark: a heavy slanted S. Drawn upright, then sheared by the
+// matrix. The same shape is in public/logo-s.svg.
+function SLogo() {
+  return (
+    <svg viewBox="0 0 661 580" className="h-[26px] w-auto" fill="currentColor" aria-hidden>
+      <path
+        transform="matrix(1 0 -0.277 1 160.7 0)"
+        d="M150 0H500V128H229Q199 128 199 158V196Q199 226 229 226H390Q500 226 500 336V430Q500 580 350 580H0V452H271Q301 452 301 422V384Q301 354 271 354H110Q0 354 0 244V150Q0 0 150 0Z"
+      />
+    </svg>
+  );
+}
+
 // The top bar's links, styled like the Internships/Projects labels.
 const NAV_LINK =
   "rounded-lg px-1.5 py-2 text-[11px] font-semibold tracking-[0.1em] whitespace-nowrap uppercase opacity-75 transition-[scale,opacity] duration-200 hover:scale-[1.035] hover:opacity-100 min-[520px]:px-3 min-[520px]:text-[13px] min-[520px]:tracking-[0.14em]";
@@ -2506,9 +2519,11 @@ export default function Home({ initialIndex = null }: { initialIndex?: number | 
               data-cursor-melt
               aria-label="Back to the start"
               onClick={showStart}
-              className="mx-1 h-9 w-9 shrink-0 rounded-full border-[3px] transition-transform duration-200 hover:scale-[1.035]"
-              style={{ borderColor: borderOnBg, backgroundColor: pastelYellow }}
-            />
+              className="mx-1 flex h-9 w-9 shrink-0 items-center justify-center transition-transform duration-200 hover:scale-[1.035]"
+              style={{ color: borderOnBg }}
+            >
+              <SLogo />
+            </button>
             {/* Nothing behind this one yet. */}
             <button type="button" data-cursor-melt className={NAV_LINK}>
               And?

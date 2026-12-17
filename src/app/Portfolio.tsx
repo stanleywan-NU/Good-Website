@@ -71,18 +71,17 @@ const INTRO_SQUARE_HOLD = 800;
 const INTRO_TRAVEL_DURATION = 550;
 const INTRO_TRAVEL_HOLD = 80;
 const INTRO_EXPAND_DURATION = 320;
-const INTRO_SQUARE_SIZE = 56;
-// Less than rounded-3xl's 24px — at this size, 24px still reads as
-// noticeably rounded without going all the way to a circle. Transitions
-// up to 24px alongside width/height so it lands on the chrome box's
-// actual rounded-3xl by the time it's that size.
-const INTRO_SQUARE_RADIUS = 18;
+// Diameter of the logo circle, both in the top bar and in the opening sequence.
+const LOGO_SIZE = 48;
 const INTRO_CHROME_RADIUS = 0;
 // The top bar's exact size and position, so the intro square can turn into
 // it without a visible swap.
 const INTRO_CHROME_WIDTH = "calc(100vw + 6px)";
 const INTRO_CHROME_HEIGHT = 70;
 const INTRO_CHROME_TOP = -3;
+// Where the opening circle stops: dead center of the bar, so the bar can grow
+// out around it.
+const INTRO_MARK_TOP = INTRO_CHROME_TOP + (INTRO_CHROME_HEIGHT - LOGO_SIZE) / 2;
 const INTRO_CHROME_POP_DURATION = 250;
 const INTRO_POP_EASING = "cubic-bezier(0.34, 1.56, 0.64, 1)";
 const INTRO_CARDS_DELAY = 100;
@@ -191,19 +190,6 @@ function easeInOutCubic(t: number) {
 // here rather than duplicated.
 function computeExpandTarget() {
   return { targetLeft: 0, targetTop: 0, targetWidth: window.innerWidth, targetHeight: window.innerHeight };
-}
-
-// The personal mark: a heavy slanted S. Drawn upright, then sheared by the
-// matrix. The same shape is in public/logo-s.svg.
-function SLogo() {
-  return (
-    <svg viewBox="0 0 661 580" className="h-[26px] w-auto" fill="currentColor" aria-hidden>
-      <path
-        transform="matrix(1 0 -0.277 1 160.7 0)"
-        d="M150 0H500V128H229Q199 128 199 158V196Q199 226 229 226H390Q500 226 500 336V430Q500 580 350 580H0V452H271Q301 452 301 422V384Q301 354 271 354H110Q0 354 0 244V150Q0 0 150 0Z"
-      />
-    </svg>
-  );
 }
 
 // The top bar's links, styled like the Internships/Projects labels.
@@ -1225,7 +1211,7 @@ export default function Home({ initialIndex = null }: { initialIndex?: number | 
     const boxesAt = chromeAt + INTRO_CARDS_DELAY;
 
     let raf = 0;
-    const startTop = window.innerHeight / 2 - INTRO_SQUARE_SIZE / 2;
+    const startTop = window.innerHeight / 2 - LOGO_SIZE / 2;
     const centerX = window.innerWidth / 2;
 
     const startTravel = () => {
@@ -1236,9 +1222,9 @@ export default function Home({ initialIndex = null }: { initialIndex?: number | 
         if (!travelStart) travelStart = now;
         const t = Math.min(1, (now - travelStart) / INTRO_TRAVEL_DURATION);
         const eased = easeInOutCubic(t);
-        const top = startTop + (INTRO_CHROME_TOP - startTop) * eased;
+        const top = startTop + (INTRO_MARK_TOP - startTop) * eased;
         el.style.top = `${top}px`;
-        introRepelRef.current = { x: centerX, y: top + INTRO_SQUARE_SIZE / 2 };
+        introRepelRef.current = { x: centerX, y: top + LOGO_SIZE / 2 };
         if (t < 1) raf = requestAnimationFrame(travel);
       };
       raf = requestAnimationFrame(travel);
@@ -1250,7 +1236,7 @@ export default function Home({ initialIndex = null }: { initialIndex?: number | 
         // Set the instant the square itself appears (not deferred until its
         // pop-in finishes and travel starts) — dots should react to it the
         // second it's on screen, not a beat later.
-        introRepelRef.current = { x: centerX, y: startTop + INTRO_SQUARE_SIZE / 2 };
+        introRepelRef.current = { x: centerX, y: startTop + LOGO_SIZE / 2 };
         setIntroPhase("intro");
       }, squareAppearsAt),
       window.setTimeout(startTravel, travelStartsAt),
@@ -2393,6 +2379,19 @@ export default function Home({ initialIndex = null }: { initialIndex?: number | 
     </h1>
   );
 
+  // The logo: the yellow circle with an S drawn like the name where it crosses
+  // the big circle (page-colored letter, ink outline in light mode).
+  const logoMark = (
+    <span
+      className="flex items-center justify-center rounded-full border-[3px]"
+      style={{ width: LOGO_SIZE, height: LOGO_SIZE, borderColor: borderOnBg, backgroundColor: pastelYellow }}
+    >
+      <span className="text-[32px] leading-none font-bold" style={{ color: coveredColor, ...coveredStroke(0.11) }}>
+        S
+      </span>
+    </span>
+  );
+
   return (
     <>
     <div
@@ -2423,45 +2422,30 @@ export default function Home({ initialIndex = null }: { initialIndex?: number | 
         <div
           ref={introSquareRef}
           aria-hidden
-          className="intro-square-pop pointer-events-none absolute z-30 flex items-center justify-center overflow-hidden border-[3px]"
+          className="intro-square-pop pointer-events-none absolute z-30 border-[3px]"
           style={{
             borderColor: borderOnBg,
             backgroundColor: bg,
-            // Expressed as a vh-based calc (not a JS-measured value) so the
-            // very first paint — before the travel effect below has run at
-            // all — already matches the pixel top that effect computes for
-            // the same centered position, with nothing for React to touch
-            // afterward: from here on, only that effect's rAF loop ever
-            // writes to this element's `top` (see introSquareRef there),
-            // exactly like the custom cursor further down mutates its own
-            // element directly rather than through React state.
-            top: `calc(50vh - ${INTRO_SQUARE_SIZE / 2}px)`,
+            // A vh-based calc so the very first paint matches the spot the
+            // travel effect starts from; that effect then writes `top` every
+            // frame, directly on the element.
+            top: squareExpanded ? INTRO_CHROME_TOP : `calc(50vh - ${LOGO_SIZE / 2}px)`,
             left: "50%",
-            width: squareExpanded ? INTRO_CHROME_WIDTH : INTRO_SQUARE_SIZE,
-            height: squareExpanded ? INTRO_CHROME_HEIGHT : INTRO_SQUARE_SIZE,
-            borderRadius: squareExpanded ? INTRO_CHROME_RADIUS : INTRO_SQUARE_RADIUS,
+            width: squareExpanded ? INTRO_CHROME_WIDTH : LOGO_SIZE,
+            height: squareExpanded ? INTRO_CHROME_HEIGHT : LOGO_SIZE,
+            borderRadius: squareExpanded ? INTRO_CHROME_RADIUS : LOGO_SIZE / 2,
             transform: "translateX(-50%)",
-            transition: [
-              `width ${INTRO_EXPAND_DURATION}ms ${REVEAL_EASING}`,
-              `height ${INTRO_EXPAND_DURATION}ms ${REVEAL_EASING}`,
-              `border-radius ${INTRO_EXPAND_DURATION}ms ${REVEAL_EASING}`,
-            ].join(", "),
+            // Only once it expands: a transition during the travel would make
+            // the per-frame `top` writes lag.
+            transition: squareExpanded
+              ? ["top", "width", "height", "border-radius"]
+                  .map((prop) => `${prop} ${INTRO_EXPAND_DURATION}ms ${REVEAL_EASING}`)
+                  .join(", ")
+              : "none",
           }}
         >
-          {/* A little wordmark riding along with the square — visible while
-              it's still small, faded out the instant it starts expanding
-              into the chrome box (which has no room/reason for it once
-              its real button and progress bar pop in). */}
-          <span
-            className="text-2xl leading-none font-bold"
-            style={{
-              color: fg,
-              opacity: squareExpanded ? 0 : 1,
-              transition: `opacity ${INTRO_EXPAND_DURATION}ms ${REVEAL_EASING}`,
-            }}
-          >
-            s.
-          </span>
+          {/* Stays put in the middle while the bar opens up around it. */}
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">{logoMark}</div>
         </div>
       )}
 
@@ -2484,15 +2468,24 @@ export default function Home({ initialIndex = null }: { initialIndex?: number | 
         {/* The bar snaps in the instant the intro square lands (no transition
             on its own opacity) since the two are an exact geometric match.
             This inner wrapper is what pops in a beat later. */}
+        <button
+          type="button"
+          data-cursor-melt
+          aria-label="Back to the start"
+          onClick={showStart}
+          className="absolute top-1/2 left-1/2 z-10 -translate-x-1/2 -translate-y-1/2 rounded-full transition-transform duration-200 hover:scale-[1.035]"
+        >
+          {logoMark}
+        </button>
         <div
-          className="grid h-full grid-cols-[1fr_auto_1fr] items-center"
+          className="relative flex h-full items-center justify-between"
           style={{
             opacity: chromeVisible ? 1 : 0,
             transform: chromeVisible ? "scale(1)" : "scale(0.92)",
             transition: `opacity ${INTRO_CHROME_POP_DURATION}ms ${INTRO_POP_EASING}, transform ${INTRO_CHROME_POP_DURATION}ms ${INTRO_POP_EASING}`,
           }}
         >
-          <div aria-hidden className="col-start-1 row-start-1 hidden h-[34px] items-center gap-[3px] justify-self-start md:flex">
+          <div aria-hidden className="hidden h-[34px] items-center gap-[3px] md:flex">
             {PEAKS.map((peak, i) => {
               const active = i < activeCount;
               return (
@@ -2507,36 +2500,30 @@ export default function Home({ initialIndex = null }: { initialIndex?: number | 
               );
             })}
           </div>
-          <nav className="col-start-2 row-start-1 flex items-center gap-0.5 min-[520px]:gap-4">
-            <button type="button" data-cursor-melt onClick={showWork} className={NAV_LINK}>
-              Work
-            </button>
-            <button type="button" data-cursor-melt onClick={openAbout} className={NAV_LINK}>
-              About
-            </button>
-            <button
-              type="button"
-              data-cursor-melt
-              aria-label="Back to the start"
-              onClick={showStart}
-              className="mx-1 flex h-9 w-9 shrink-0 items-center justify-center transition-transform duration-200 hover:scale-[1.035]"
-              style={{ color: borderOnBg }}
-            >
-              <SLogo />
-            </button>
-            {/* Nothing behind this one yet. */}
-            <button type="button" data-cursor-melt className={NAV_LINK}>
-              And?
-            </button>
-            <a href="/resume.pdf" target="_blank" rel="noopener noreferrer" data-cursor-melt className={NAV_LINK}>
-              Resume
-            </a>
+          <nav>
+            <div className="absolute top-1/2 right-[calc(50%+28px)] flex -translate-y-1/2 items-center gap-0.5 min-[520px]:right-[calc(50%+40px)] min-[520px]:gap-4">
+              <button type="button" data-cursor-melt onClick={showWork} className={NAV_LINK}>
+                Work
+              </button>
+              <button type="button" data-cursor-melt onClick={openAbout} className={NAV_LINK}>
+                About
+              </button>
+            </div>
+            <div className="absolute top-1/2 left-[calc(50%+28px)] flex -translate-y-1/2 items-center gap-0.5 min-[520px]:left-[calc(50%+40px)] min-[520px]:gap-4">
+              {/* Nothing behind this one yet. */}
+              <button type="button" data-cursor-melt className={NAV_LINK}>
+                And?
+              </button>
+              <a href="/resume.pdf" target="_blank" rel="noopener noreferrer" data-cursor-melt className={NAV_LINK}>
+                Resume
+              </a>
+            </div>
           </nav>
           <button
             ref={toggleBtnRef}
             onClick={toggleTheme}
             data-cursor-melt
-            className="col-start-3 flex h-9 w-9 items-center row-start-1 justify-self-end justify-center rounded-xl border-[3px] p-0 transition-transform duration-200 hover:scale-[1.12]"
+            className="ml-auto flex h-9 w-9 items-center justify-center rounded-xl border-[3px] p-0 transition-transform duration-200 hover:scale-[1.12]"
             style={{ borderColor: borderOnBg, backgroundColor: bg, color: fg }}
           >
             {isDark ? (

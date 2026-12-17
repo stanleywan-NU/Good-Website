@@ -2379,17 +2379,16 @@ export default function Home({ initialIndex = null }: { initialIndex?: number | 
     </h1>
   );
 
-  // The logo: the yellow circle with an S drawn like the name where it crosses
-  // the big circle (page-colored letter, ink outline in light mode).
+  // The logo: an S whose two ends reach out to meet the ring around it, on
+  // the yellow circle. The lines go dark-on-yellow in both themes.
   const logoMark = (
-    <span
-      className="flex items-center justify-center rounded-full border-[3px]"
-      style={{ width: LOGO_SIZE, height: LOGO_SIZE, borderColor: borderOnBg, backgroundColor: pastelYellow }}
-    >
-      <span className="text-[32px] leading-none font-bold" style={{ color: coveredColor, ...coveredStroke(0.11) }}>
-        S
-      </span>
-    </span>
+    <svg width={LOGO_SIZE} height={LOGO_SIZE} viewBox="0 0 100 100" className="block" aria-hidden>
+      <circle cx="50" cy="50" r="50" fill={pastelYellow} />
+      <g fill="none" stroke={isDark ? BG_DARK : INK} strokeWidth="7" strokeLinecap="round">
+        <circle cx="50" cy="50" r="41" />
+        <path d="M79 21C71 29 62 28.5 50 28.5C42 28.5 36.5 33 36.5 39.5C36.5 46 43 48 50 50C57 52 63.5 54 63.5 60.5C63.5 67 58 71.5 50 71.5C38 71.5 29 71 21 79" />
+      </g>
+    </svg>
   );
 
   return (
@@ -2424,8 +2423,9 @@ export default function Home({ initialIndex = null }: { initialIndex?: number | 
           aria-hidden
           className="intro-square-pop pointer-events-none absolute z-30 border-[3px]"
           style={{
-            borderColor: borderOnBg,
-            backgroundColor: bg,
+            // Invisible behind the mark until it grows into the bar.
+            borderColor: squareExpanded ? borderOnBg : "transparent",
+            backgroundColor: squareExpanded ? bg : "transparent",
             // A vh-based calc so the very first paint matches the spot the
             // travel effect starts from; that effect then writes `top` every
             // frame, directly on the element.

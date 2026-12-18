@@ -2380,13 +2380,19 @@ export default function Home({ initialIndex = null }: { initialIndex?: number | 
   );
 
   // The logo: an S whose two ends reach out to meet the ring around it, on
-  // the yellow circle. The lines go dark-on-yellow in both themes.
+  // the yellow circle. The yellow stops under the middle of the ring so none
+  // of it shows outside the outline. The ring's outer edge is the mark's edge
+  // (the scale takes it from 44.5 units out to 50). In dark mode the ring is
+  // white like every other outline, while the S stays dark on the yellow.
   const logoMark = (
     <svg width={LOGO_SIZE} height={LOGO_SIZE} viewBox="0 0 100 100" className="block" aria-hidden>
-      <circle cx="50" cy="50" r="50" fill={pastelYellow} />
-      <g fill="none" stroke={isDark ? BG_DARK : INK} strokeWidth="7" strokeLinecap="round">
-        <circle cx="50" cy="50" r="41" />
-        <path d="M79 21C71 29 62 28.5 50 28.5C42 28.5 36.5 33 36.5 39.5C36.5 46 43 48 50 50C57 52 63.5 54 63.5 60.5C63.5 67 58 71.5 50 71.5C38 71.5 29 71 21 79" />
+      <g transform="translate(50 50) scale(1.1236) translate(-50 -50)" fill="none" strokeWidth="7" strokeLinecap="round">
+        <circle cx="50" cy="50" r="41" fill={pastelYellow} />
+        <path
+          d="M79 21C71 29 62 28.5 50 28.5C42 28.5 36.5 33 36.5 39.5C36.5 46 43 48 50 50C57 52 63.5 54 63.5 60.5C63.5 67 58 71.5 50 71.5C38 71.5 29 71 21 79"
+          stroke={isDark ? BG_DARK : INK}
+        />
+        <circle cx="50" cy="50" r="41" stroke={isDark ? WHITE : INK} />
       </g>
     </svg>
   );

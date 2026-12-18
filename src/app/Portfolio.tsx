@@ -701,24 +701,6 @@ const LIMITUS_PAGE: { title: string; date?: string; meta?: string; blocks: Proje
   ],
 };
 
-// The Closet articles shown in the GEO panel. Each is a self-contained page
-// served from /public/articles, so the links are ordinary public URLs.
-// The intro card's expanded-only row of contact links. These started out
-// as pre-cropped PNGs off the user's own small icon sheet, but at 55-66px
-// source that sheet's icons carried a soft antialiased edge already, and
-// feathering the cutout mask on top of that (to get a clean alpha channel
-// at all) compounded it into visible blur at display size. Inline SVG
-// paths sidestep the problem entirely — vector, sharp at any size — and
-// `fill="currentColor"` picks up the ambient `color` for free, which is
-// also what makes these track the name's own light/dark and covered/
-// on-the-circle recoloring without any isDark branching of their own.
-const INTRO_LINKS: { key: string; label: string; href: string; external: boolean }[] = [
-  { key: "email", label: "Email", href: "mailto:stanleywan2029@u.northwestern.edu", external: false },
-  { key: "github", label: "GitHub", href: "https://github.com/stanleywan-NU", external: true },
-  { key: "linkedin", label: "LinkedIn", href: "https://www.linkedin.com/in/stanleywan2007", external: true },
-  { key: "resume", label: "Resume", href: "/resume.pdf", external: true },
-];
-
 // The expanded name box: a short "currently / previously / free time" page.
 // Links are plain underlined anchors, the same style as the project pages.
 function ExtLink({ href, children }: { href: string; children: React.ReactNode }) {
@@ -793,47 +775,8 @@ const ABOUT_SECTIONS: { title: string; items: React.ReactNode[] }[] = [
   },
 ];
 
-const INTRO_ICON_BASELINE_NUDGE: Record<string, number> = { email: 5, resume: 1 };
-
-function IntroLinkIcon({ name }: { name: string }) {
-  switch (name) {
-    case "email":
-      return (
-        <svg viewBox="0 0 24 24" className="h-full w-full" fill="none">
-          <rect x="2.5" y="5" width="19" height="14" rx="2" stroke="currentColor" strokeWidth="1.8" />
-          <path
-            d="M3.5 6.5l8.5 7 8.5-7"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-      );
-    case "github":
-      return (
-        <svg viewBox="0 0 24 24" className="h-full w-full" fill="currentColor">
-          <path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" />
-        </svg>
-      );
-    case "linkedin":
-      return (
-        <svg viewBox="0 0 24 24" className="h-full w-full" fill="currentColor">
-          <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" />
-        </svg>
-      );
-    case "resume":
-      return (
-        <svg viewBox="0 0 24 24" className="h-full w-full" fill="currentColor">
-          <path d="M12 2a1 1 0 0 1 1 1v9.586l2.293-2.293a1 1 0 1 1 1.414 1.414l-4 4a1 1 0 0 1-1.414 0l-4-4a1 1 0 0 1 1.414-1.414L11 12.586V3a1 1 0 0 1 1-1Z" />
-          <path d="M3 15a1 1 0 0 1 1 1v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3a1 1 0 1 1 2 0v3a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3v-3a1 1 0 0 1 1-1Z" />
-        </svg>
-      );
-    default:
-      return null;
-  }
-}
-
+// The Closet articles shown in the GEO panel. Each is a self-contained page
+// served from /public/articles, so the links are ordinary public URLs.
 const GEO_ARTICLES: { title: string; href: string; cover: string; w: number; h: number }[] = [
   {
     title: "LeBron James Still Treats The Tunnel Like A Runway",
@@ -2399,6 +2342,10 @@ export default function Home({ initialIndex = null }: { initialIndex?: number | 
         ...introNameStyle,
         ...coveredStroke(0.04),
         height: "calc(0.88em * (2 - var(--ip)))",
+        // Gone on the About page, which opens on the headline instead.
+        display: introExpanding && expandSettled ? "none" : undefined,
+        opacity: introShiftUp ? 0 : 1,
+        transition: expandTransitionReady ? `opacity ${EXPAND_DURATION}ms ${EXPAND_EASING}` : "none",
       }}
     >
       Stanley{" "}
@@ -2695,37 +2642,10 @@ export default function Home({ initialIndex = null }: { initialIndex?: number | 
                 </p>
               )}
               {introExpanding && expandSettled && (
-                <div className="intro-subtitle-fade-in flex items-center gap-6">
-                  {INTRO_LINKS.map((link) => (
-                    <a
-                      key={link.key}
-                      href={link.href}
-                      aria-label={link.label}
-                      target={link.external ? "_blank" : undefined}
-                      rel={link.external ? "noopener noreferrer" : undefined}
-                      onMouseDown={(e) => e.stopPropagation()}
-                      onMouseUp={(e) => e.stopPropagation()}
-                      className="group relative block h-8 w-8 opacity-80 transition-opacity hover:opacity-100"
-                      // Each icon's artwork stops a different distance above
-                      // the bottom of its box (the envelope has the most empty
-                      // space under it), so nudge them down until the drawn
-                      // bottoms all sit on the name's baseline.
-                      style={{ transform: `translateY(${INTRO_ICON_BASELINE_NUDGE[link.key] ?? 0}px)` }}
-                    >
-                      <IntroLinkIcon name={link.key} />
-                      {link.key === "resume" && (
-                        <span className="pointer-events-none absolute top-full left-1/2 mt-2 -translate-x-1/2 rounded-md bg-black px-2.5 py-1.5 text-center text-xs leading-tight font-semibold whitespace-nowrap text-white opacity-0 transition-opacity duration-150 group-hover:opacity-100">
-                          Download Resume
-                        </span>
-                      )}
-                    </a>
-                  ))}
-                </div>
-              )}
-              {introExpanding && expandSettled && (
-                <p className="intro-subtitle-fade-in m-0 mt-8 w-full max-w-[900px] basis-full text-[32px] leading-tight font-bold tracking-tight min-[640px]:text-[44px]">
+                // Capped on wider screens so it stops short of the yellow circle.
+                <h1 className="intro-subtitle-fade-in m-0 w-full max-w-[900px] basis-full text-[36px] leading-tight font-bold tracking-tight min-[640px]:max-w-[min(900px,68cqw)] min-[640px]:text-[52px]">
                   I&apos;m Stanley. I observe closely and build things that last.
-                </p>
+                </h1>
               )}
               {introExpanding && expandSettled && (
                 <div className="intro-subtitle-fade-in mt-8 flex w-full max-w-[900px] basis-full flex-col gap-10">

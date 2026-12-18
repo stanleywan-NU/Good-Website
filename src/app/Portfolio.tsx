@@ -2385,7 +2385,14 @@ export default function Home({ initialIndex = null }: { initialIndex?: number | 
   // (the scale takes it from 44.5 units out to 50). In dark mode the ring is
   // white like every other outline, while the S stays dark on the yellow.
   const logoMark = (
-    <svg width={LOGO_SIZE} height={LOGO_SIZE} viewBox="0 0 100 100" className="block" aria-hidden>
+    <svg
+      width={LOGO_SIZE}
+      height={LOGO_SIZE}
+      viewBox="0 0 100 100"
+      // Twirls while the bar's logo button is pointed at, and unwinds after.
+      className="block transition-[rotate] duration-700 ease-[cubic-bezier(0.45,0,0.2,1)] group-hover:rotate-360 motion-reduce:transition-none"
+      aria-hidden
+    >
       <g transform="translate(50 50) scale(1.1236) translate(-50 -50)" fill="none" strokeWidth="7" strokeLinecap="round">
         <circle cx="50" cy="50" r="41" fill={pastelYellow} />
         <path
@@ -2479,7 +2486,7 @@ export default function Home({ initialIndex = null }: { initialIndex?: number | 
           data-cursor-melt
           aria-label="Back to the start"
           onClick={showStart}
-          className="absolute top-1/2 left-1/2 z-10 -translate-x-1/2 -translate-y-1/2 rounded-full transition-transform duration-200 hover:scale-[1.035]"
+          className="group absolute top-1/2 left-1/2 z-10 -translate-x-1/2 -translate-y-1/2 rounded-full"
         >
           {logoMark}
         </button>

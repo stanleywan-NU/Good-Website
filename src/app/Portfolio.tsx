@@ -194,7 +194,7 @@ function computeExpandTarget() {
 
 // The top bar's links, styled like the Internships/Projects labels.
 const NAV_LINK =
-  "rounded-lg px-1.5 py-2 text-[11px] font-semibold tracking-[0.1em] whitespace-nowrap uppercase opacity-75 transition-[scale,opacity] duration-200 hover:scale-[1.035] hover:opacity-100 min-[520px]:px-3 min-[520px]:text-[13px] min-[520px]:tracking-[0.14em]";
+  "aria-[current=page]:underline aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-[6px] aria-[current=page]:opacity-100 rounded-lg px-1.5 py-2 text-[11px] font-semibold tracking-[0.1em] whitespace-nowrap uppercase opacity-75 transition-[scale,opacity] duration-200 hover:scale-[1.035] hover:opacity-100 min-[520px]:px-3 min-[520px]:text-[13px] min-[520px]:tracking-[0.14em]";
 
 const PEAKS = [8, 14, 11, 18, 24, 16, 11, 9, 12, 20, 26, 32, 27, 21, 14, 10, 13, 8];
 
@@ -1062,7 +1062,7 @@ function GlodeskTour({ fg, borderColor, gap }: { fg: string; borderColor: string
   );
 }
 
-// `initialIndex` is the box a deep link (/limitus, /profile, ...) opens on
+// `initialIndex` is the box a deep link (/limitus, /about, ...) opens on
 // load; null on the plain home page.
 export default function Home({ initialIndex = null }: { initialIndex?: number | null }) {
   // A visitor arriving on a box's own link skips the long opening sequence
@@ -1562,6 +1562,8 @@ export default function Home({ initialIndex = null }: { initialIndex?: number | 
     if (!rootEl || !trackEl) return;
     const handleWheel = (e: WheelEvent) => {
       if (e.target instanceof Node && trackEl.contains(e.target)) return;
+      // With a box open, the row behind it stays where it is.
+      if (expandedIndexRef.current !== null) return;
       e.preventDefault();
       trackEl.scrollLeft +=
         Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
@@ -1980,6 +1982,36 @@ export default function Home({ initialIndex = null }: { initialIndex?: number | 
     }, CURTAIN_DURATION);
   }
 
+  // The bar's "Work" from the About page: fade across to the home page,
+  // already slid along to the work boxes.
+  function leaveAboutForWork() {
+    if (swapBusyRef.current) return;
+    swapBusyRef.current = true;
+    setCurtain(true);
+    window.setTimeout(() => {
+      for (const t of [growTimerRef.current, settleTimerRef.current, unfadeTimerRef.current]) {
+        if (t !== null) window.clearTimeout(t);
+      }
+      setExpandedIndex(null);
+      setExpandRect(null);
+      setExpandGrown(false);
+      setExpandSettled(false);
+      setExpandTransitionReady(false);
+      setFadeOthers(false);
+      needsRectRefreshRef.current = false;
+      window.history.pushState({}, "", "/");
+      pushedRef.current = false;
+      document.title = cardDocumentTitle(null);
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          trackRef.current?.scrollTo({ left: CARD_WIDTH * MIN_CARD_SCALE + SMALL_GAP, behavior: "instant" });
+          setCurtain(false);
+          swapBusyRef.current = false;
+        })
+      );
+    }, CURTAIN_DURATION);
+  }
+
   // Browser back/forward (and the URL generally) drives the open box, and
   // <CardLink>s ask for a box through the "open-card" event.
   useEffect(() => {
@@ -1989,7 +2021,7 @@ export default function Home({ initialIndex = null }: { initialIndex?: number | 
       if (target === null) {
         pushedRef.current = false;
         collapseExpanded();
-      } else if (expandedIndexRef.current === null) {
+      } else if (expandedIndexRef.current === null && !(target === 0 && (trackRef.current?.scrollLeft ?? 0) > 6)) {
         const el = document.querySelector<HTMLElement>(`[data-card-index="${target}"]`);
         if (el) expandCard(target, el.getBoundingClientRect());
         // Only a Forward step lands here, onto an entry this page load made.
@@ -2318,7 +2350,7 @@ export default function Home({ initialIndex = null }: { initialIndex?: number | 
     position: "absolute",
     left: 40,
     right: 40,
-    top: introShiftUp ? 84 : "50%",
+    top: introShiftUp ? 112 : "50%",
     transform: introShiftUp
       ? "translateY(0)"
       : introExpanding
@@ -2330,8 +2362,11 @@ export default function Home({ initialIndex = null }: { initialIndex?: number | 
   };
   const introLeadStyle: React.CSSProperties =
     introExpanding ? {} : { fontSize: 34 * cardScale };
-  const introNameStyle: React.CSSProperties =
-    introExpanding ? {} : { fontSize: 124 * cardScale };
+  // Open, the name is one line about 5.8em wide, so it shrinks on narrow
+  // screens instead of running off the edge.
+  const introNameStyle: React.CSSProperties = introExpanding
+    ? { fontSize: "min(124px, calc((100vw - 80px) / 5.9))" }
+    : { fontSize: 124 * cardScale };
   const introSubStyle: React.CSSProperties =
     introExpanding ? {} : { fontSize: 34 * cardScale };
 
@@ -2404,6 +2439,10 @@ export default function Home({ initialIndex = null }: { initialIndex?: number | 
     </svg>
   );
 
+  // The open name box is the About page, so the bar stays on screen over it.
+  const onAbout = expandedIndex === 0;
+  const barShown = chromeVisible && (!fadeOthers || onAbout);
+
   return (
     <>
     <div
@@ -2463,19 +2502,19 @@ export default function Home({ initialIndex = null }: { initialIndex?: number | 
       )}
 
       <header
-        // z-30: below an expanded card (z-index 50, see getExpandStyle) and
-        // the click-catcher, so a box that fills the screen covers the bar.
-        className="absolute -top-[3px] -right-[3px] -left-[3px] z-30 border-[3px] px-3 min-[520px]:px-6"
-        data-chrome-hidden={chromeVisible && !fadeOthers ? undefined : true}
+        // Below an open box (z-index 50, see getExpandStyle), so a box that
+        // fills the screen covers the bar. The About page is the exception.
+        className={`absolute -top-[3px] -right-[3px] -left-[3px] border-[3px] px-3 min-[520px]:px-6 ${onAbout ? "z-[55]" : "z-30"}`}
+        data-chrome-hidden={barShown ? undefined : true}
         style={{
           height: INTRO_CHROME_HEIGHT,
           borderColor: borderOnBg,
           backgroundColor: bg,
-          opacity: chromeVisible && !fadeOthers ? 1 : 0,
+          opacity: barShown ? 1 : 0,
           // Only while a box is open: the bar otherwise snaps in with no
           // transition of its own (see the comment just below).
           transition: expandedIndex !== null ? `opacity ${FADE_DURATION}ms ease-out` : undefined,
-          pointerEvents: chromeVisible && !fadeOthers ? "auto" : "none",
+          pointerEvents: barShown ? "auto" : "none",
         }}
       >
         {/* The bar snaps in the instant the intro square lands (no transition
@@ -2485,7 +2524,7 @@ export default function Home({ initialIndex = null }: { initialIndex?: number | 
           type="button"
           data-cursor-melt
           aria-label="Back to the start"
-          onClick={showStart}
+          onClick={onAbout ? requestClose : showStart}
           className="group absolute top-1/2 left-1/2 z-10 -translate-x-1/2 -translate-y-1/2 rounded-full"
         >
           {logoMark}
@@ -2515,10 +2554,16 @@ export default function Home({ initialIndex = null }: { initialIndex?: number | 
           </div>
           <nav>
             <div className="absolute top-1/2 right-[calc(50%+28px)] flex -translate-y-1/2 items-center gap-0.5 min-[520px]:right-[calc(50%+40px)] min-[520px]:gap-4">
-              <button type="button" data-cursor-melt onClick={showWork} className={NAV_LINK}>
+              <button type="button" data-cursor-melt onClick={onAbout ? leaveAboutForWork : showWork} className={NAV_LINK}>
                 Work
               </button>
-              <button type="button" data-cursor-melt onClick={openAbout} className={NAV_LINK}>
+              <button
+                type="button"
+                data-cursor-melt
+                onClick={openAbout}
+                aria-current={onAbout ? "page" : undefined}
+                className={NAV_LINK}
+              >
                 About
               </button>
             </div>
@@ -2585,9 +2630,6 @@ export default function Home({ initialIndex = null }: { initialIndex?: number | 
         <div className="my-4 shrink-0" style={slotStyle(CARD_WIDTH, 0)}>
           <ExpandableCard
             index={0}
-            showClose={expandedIndex === 0 && expandSettled}
-            onClose={requestClose}
-            closeColor={isDark ? "#ffffff" : "#000000"}
             className={`${cardBox} relative justify-center @container`}
             style={{ borderColor: borderOnBg, backgroundColor: bg, ...getExpandStyle(0) }}
           >
@@ -2679,6 +2721,11 @@ export default function Home({ initialIndex = null }: { initialIndex?: number | 
                     </a>
                   ))}
                 </div>
+              )}
+              {introExpanding && expandSettled && (
+                <p className="intro-subtitle-fade-in m-0 mt-8 w-full max-w-[900px] basis-full text-[32px] leading-tight font-bold tracking-tight min-[640px]:text-[44px]">
+                  I&apos;m Stanley. I observe closely and build things that last.
+                </p>
               )}
               {introExpanding && expandSettled && (
                 <div className="intro-subtitle-fade-in mt-8 flex w-full max-w-[900px] basis-full flex-col gap-10">

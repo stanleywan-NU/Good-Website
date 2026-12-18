@@ -2,7 +2,7 @@
 // here is the same index the page uses for `data-card-index`, so
 // CARD_SLUGS[i] is the path for box i (e.g. /limitus).
 export const CARDS = [
-  { slug: "profile", title: "Profile" },
+  { slug: "about", title: "About" },
   { slug: "rising-team", title: "Rising Team" },
   { slug: "borderx-lab", title: "BorderX Lab" },
   { slug: "limitus", title: "Limitus" },

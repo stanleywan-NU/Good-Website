@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import Portfolio from "../Portfolio";
 import { CARDS, cardDocumentTitle, cardIndexFromPath } from "../cards";
 
-// "/" plus one path per box (/profile, /rising-team, ...). Every one of them
+// "/" plus one path per box (/about, /rising-team, ...). Every one of them
 // renders the same Portfolio component; a box's path just says which box
 // starts out open. Anything else is a 404.
 export const dynamicParams = false;

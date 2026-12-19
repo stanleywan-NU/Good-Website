@@ -2644,7 +2644,7 @@ export default function Home({ initialIndex = null }: { initialIndex?: number | 
               {introExpanding && expandSettled && (
                 // Capped on wider screens so it stops short of the yellow circle.
                 <h1 className="intro-subtitle-fade-in m-0 w-full max-w-[900px] basis-full text-[36px] leading-tight font-bold tracking-tight min-[640px]:max-w-[min(900px,68cqw)] min-[640px]:text-[52px]">
-                  I&apos;m Stanley. I observe closely and build things that last.
+                  I&apos;m Stanley. I observe problems closely and build solutions that last.
                 </h1>
               )}
               {introExpanding && expandSettled && (

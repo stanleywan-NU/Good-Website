@@ -16,7 +16,11 @@ const REVEAL_DURATION = 1550;
 const REVEAL_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
 const CURTAIN_MS = 260;
 const LOGO_SIZE = 48;
-const CURSOR_SIZE = 22;
+const CURSOR_SIZE = 20;
+// Over a link or button it stretches into an oval; over a small square-ish one
+// (the logo, the light/dark button) it grows into a bigger circle instead.
+const CURSOR_OVAL = { width: 74, height: 46 };
+const CURSOR_ROUND = 56;
 const CURSOR_LERP = 0.22;
 
 type Site = {
@@ -197,7 +201,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           data-cursor-melt
           aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
           onClick={toggleTheme}
-          className="fixed top-5 right-6 z-50 flex h-9 w-9 items-center justify-center rounded-xl border-[3px] p-0 transition-transform duration-200 hover:scale-[1.12]"
+          className="fixed top-5 right-6 z-50 flex h-9 w-9 items-center justify-center rounded-full border-[3px] p-0 transition-transform duration-200 hover:scale-[1.12]"
           style={{ borderColor: border, backgroundColor: bg, color: fg }}
         >
           {isDark ? (
@@ -221,7 +225,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           style={{ backgroundColor: bg, opacity: leaving ? 1 : 0, transition: `opacity ${CURTAIN_MS}ms ease-out` }}
         />
 
-        <Cursor color={fg} />
+        <Cursor />
       </div>
     </SiteContext.Provider>
   );
@@ -660,12 +664,11 @@ function ProgressShape({ shape, progress, fg, narrow }: { shape: Shape; progress
   );
 }
 
-// ---------------------------------------------------------------------------
-// The custom cursor: a small square that trails the pointer and grows over
-// anything marked data-cursor-melt (and links and buttons), shrinking while
-// pressed. It stays hidden until the pointer is first seen, so touch screens
-// never show it.
-function Cursor({ color }: { color: string }) {
+// The custom cursor: a small circle that trails the pointer and shows the
+// inverse of whatever it's over (white in difference mode), so it turns dark on
+// the cream page, light on the dark one, and takes the opposite hue on a color.
+// It stretches over links and buttons and shrinks while the mouse is down.
+function Cursor() {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -673,13 +676,16 @@ function Cursor({ color }: { color: string }) {
     if (!el) return;
     const target = { x: -100, y: -100 };
     const pos = { x: -100, y: -100 };
+    const size = { width: CURSOR_SIZE, height: CURSOR_SIZE };
     let seen = false;
     let outside = false;
     let down = false;
-    let over = false;
-    let scale = 1;
     let opacity = 0;
     let raf = 0;
+
+    const rest = { width: CURSOR_SIZE, height: CURSOR_SIZE };
+    const round = { width: CURSOR_ROUND, height: CURSOR_ROUND };
+    let shape: { width: number; height: number } = rest;
 
     const move = (e: MouseEvent) => {
       target.x = e.clientX;
@@ -691,7 +697,8 @@ function Cursor({ color }: { color: string }) {
       }
       outside = false;
       const t = e.target instanceof Element ? e.target.closest("[data-cursor-melt], a, button") : null;
-      over = !!t;
+      const box = t?.getBoundingClientRect();
+      shape = !box ? rest : box.width / box.height < 1.6 ? round : CURSOR_OVAL;
     };
     const onDown = () => (down = true);
     const onUp = () => (down = false);
@@ -701,11 +708,13 @@ function Cursor({ color }: { color: string }) {
     const loop = () => {
       pos.x += (target.x - pos.x) * CURSOR_LERP;
       pos.y += (target.y - pos.y) * CURSOR_LERP;
-      const base = over ? 1.4 : 1;
-      const goal = down ? base * 0.5 : base;
-      scale += (goal - scale) * (goal < scale ? 0.3 : 0.18);
+      const press = down ? 0.6 : 1;
+      size.width += (shape.width * press - size.width) * 0.2;
+      size.height += (shape.height * press - size.height) * 0.2;
       opacity += ((seen && !outside ? 1 : 0) - opacity) * 0.15;
-      el.style.transform = `translate(${pos.x}px, ${pos.y}px) translate(-50%, -50%) scale(${scale})`;
+      el.style.width = `${size.width}px`;
+      el.style.height = `${size.height}px`;
+      el.style.transform = `translate(${pos.x}px, ${pos.y}px) translate(-50%, -50%)`;
       el.style.opacity = String(opacity);
       raf = requestAnimationFrame(loop);
     };
@@ -730,8 +739,8 @@ function Cursor({ color }: { color: string }) {
     <div
       ref={ref}
       aria-hidden
-      className="pointer-events-none fixed top-0 left-0 z-[9999] rounded-lg"
-      style={{ width: CURSOR_SIZE, height: CURSOR_SIZE, backgroundColor: color, opacity: 0, willChange: "transform" }}
+      className="pointer-events-none fixed top-0 left-0 z-[9999] rounded-full bg-white mix-blend-difference"
+      style={{ width: CURSOR_SIZE, height: CURSOR_SIZE, opacity: 0, willChange: "transform" }}
     />
   );
 }

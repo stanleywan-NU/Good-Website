@@ -28,7 +28,7 @@ const COLOR_RATE = 8;
 
 // The line.
 const LINE_WIDTH = 2.6;
-const MARGIN = 28; // it stops this far from the top and bottom
+const OVERSHOOT = 6; // it runs this far past the top and bottom so it fills the whole height
 const SLIDE_MS = 750;
 const GROW_DELAY = 200;
 const GROW_MS = 1100;
@@ -305,7 +305,7 @@ export default function Background({ color, fg, isDark }: { color: string; fg: s
       if (lineX !== null) {
         const grow = easeInOut(clamp01((now - lineBorn - GROW_DELAY) / GROW_MS));
         const centerY = height / 2;
-        const half = ((height - MARGIN * 2) / 2) * grow;
+        const half = (height / 2 + OVERSHOOT) * grow;
         if (half > 0) {
           ctx.globalAlpha = 0.7;
           ctx.strokeStyle = fgRef.current;

@@ -1,21 +1,21 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { RIPPLE_REACH, RIPPLE_SPEED, RIPPLE_WAVELENGTH, spineState } from "./spineState";
+import { spineState } from "./spineState";
 
-// The line the menu and the progress strip share. It's a gently rippling
-// vertical wave, and it sends rings outward on both sides: faint copies of
-// itself that travel away and fade. The same waves bend the dots (or the grid
-// lines) in the background, so the line looks like the source of a ripple
-// moving across the page. It grows out from the middle when the page opens,
-// and when it slides between the menu and the strip it sends a bigger ripple.
+// The line the menu and the progress strip share. It's a clean vertical line
+// that grows out from the middle when the page opens. When it slides between
+// the menu and the strip it tells the background how fast it's moving
+// (through spineState), and the background sends a ripple through the dots:
+// the ripple is the dots themselves moving, nothing is drawn on top. The line
+// sways a little while it travels and goes straight again when it stops.
 
 const MARGIN = 28; // the line stops this far from the top and bottom
 const LINE_WIDTH = 2.6;
 const GROW_DELAY = 200;
 const GROW_MS = 1100;
 const SLIDE_MS = 750;
-const STEP = 6; // px between points when drawing a wavy line
+const STEP = 6; // px between points when drawing the line
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -24,9 +24,12 @@ export default function Spine({ fg, x }: { fg: string; x: number }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fgRef = useRef(fg);
   const targetRef = useRef(x);
+  // Set when something changed that needs a redraw (colour, size).
+  const dirtyRef = useRef(true);
   useLayoutEffect(() => {
     fgRef.current = fg;
     targetRef.current = x;
+    dirtyRef.current = true;
   }, [fg, x]);
 
   useEffect(() => {
@@ -43,7 +46,7 @@ export default function Spine({ fg, x }: { fg: string; x: number }) {
     let lineX = targetRef.current;
     let lastX = lineX;
     let lastNow = born;
-    let energy = 0.9; // starts high: the page opening is the first ripple
+    let energy = 0;
     let raf = 0;
 
     const resize = () => {
@@ -55,6 +58,7 @@ export default function Spine({ fg, x }: { fg: string; x: number }) {
       canvas.style.width = `${width}px`;
       canvas.style.height = `${height}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      dirtyRef.current = true;
     };
 
     const render = (now: number) => {
@@ -70,54 +74,45 @@ export default function Spine({ fg, x }: { fg: string; x: number }) {
       }
       if (slideStart) lineX = slideFrom + (slideTo - slideFrom) * easeInOut(clamp01((now - slideStart) / SLIDE_MS));
 
-      // The faster it moves, the bigger the ripple it makes.
+      // How hard the ripple is: it jumps up quickly while the line moves, then
+      // dies away slowly, so the waves keep rolling outward after it stops.
       const speed = Math.abs(lineX - lastX) / dt;
       lastX = lineX;
-      energy += (clamp01(speed / 700) - energy) * Math.min(1, dt * 3);
+      const push = clamp01(speed / 600);
+      energy += (push - energy) * Math.min(1, dt * (push > energy ? 10 : 1.5));
+      if (energy < 0.002) energy = 0;
       spineState.active = true;
       spineState.x = lineX;
-      spineState.amp = 0.8 + 1.0 * energy;
+      spineState.amp = energy;
+
+      // Nothing to redraw while the line is still and fully grown.
+      const sliding = slideStart > 0 && now - slideStart < SLIDE_MS + 60;
+      const growing = now - born < GROW_DELAY + GROW_MS + 60;
+      if (!dirtyRef.current && !sliding && !growing && energy === 0) {
+        raf = requestAnimationFrame(render);
+        return;
+      }
+      dirtyRef.current = false;
 
       ctx.clearRect(0, 0, width, height);
       ctx.strokeStyle = fgRef.current;
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
+      ctx.lineWidth = LINE_WIDTH;
+      ctx.globalAlpha = 0.7;
 
       const grow = easeInOut(clamp01((now - born - GROW_DELAY) / GROW_MS));
       const centerY = height / 2;
       const half = ((height - MARGIN * 2) / 2) * grow;
       if (half > 0) {
-        const wobble = (2 + 3 * energy) * 1; // how far the line itself sways sideways
-        const shape = (y: number) => wobble * Math.sin(y * 0.028 - t * 2.4) * (0.7 + 0.3 * Math.sin(y * 0.011 - t * 0.8));
-        const drawWave = (offsetX: number, scale: number) => {
-          ctx.beginPath();
-          for (let y = centerY - half; y <= centerY + half; y += STEP) {
-            const px = lineX + offsetX + shape(y) * scale;
-            if (y === centerY - half) ctx.moveTo(px, y);
-            else ctx.lineTo(px, y);
-          }
-          ctx.stroke();
-        };
-
-        // Rings travelling outward, matching the waves that bend the dots.
-        const crest = RIPPLE_WAVELENGTH / 4;
-        const travelled = (RIPPLE_SPEED * t) % RIPPLE_WAVELENGTH;
-        ctx.lineWidth = 1.6;
-        for (let n = 0; n * RIPPLE_WAVELENGTH < RIPPLE_REACH * 1.6; n++) {
-          const d = travelled + crest + n * RIPPLE_WAVELENGTH;
-          const alpha = Math.exp(-d / (RIPPLE_REACH * 0.8)) * clamp01(d / 30) * (0.18 + 0.3 * energy);
-          if (alpha < 0.01) continue;
-          ctx.globalAlpha = alpha;
-          // Rings sway more the further they've travelled, like a spreading ripple.
-          const sway = 0.9 + d / 140;
-          drawWave(d, sway);
-          drawWave(-d, sway);
+        const sway = 4 * energy;
+        ctx.beginPath();
+        for (let y = centerY - half; y <= centerY + half; y += STEP) {
+          const px = lineX + sway * Math.sin(y * 0.03 - t * 7);
+          if (y === centerY - half) ctx.moveTo(px, y);
+          else ctx.lineTo(px, y);
         }
-
-        // The line itself.
-        ctx.globalAlpha = 0.7;
-        ctx.lineWidth = LINE_WIDTH;
-        drawWave(0, 1);
+        ctx.stroke();
       }
       raf = requestAnimationFrame(render);
     };
@@ -129,6 +124,7 @@ export default function Spine({ fg, x }: { fg: string; x: number }) {
       window.removeEventListener("resize", resize);
       cancelAnimationFrame(raf);
       spineState.active = false;
+      spineState.amp = 0;
     };
   }, []);
 

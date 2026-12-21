@@ -8,8 +8,9 @@ import { RIPPLE_REACH, RIPPLE_SPEED, RIPPLE_WAVELENGTH, spineState } from "./spi
 // square grid of lines in dark mode. Every dot eases away from the cursor
 // within a radius, then eases back to its slot once the cursor leaves. In
 // dark mode the lines are built from the very same points, so they bend
-// around the cursor as smooth arcs. The page's line (see Spine) also sends
-// ripples through the grid: a wave that travels away from it and fades.
+// around the cursor as smooth arcs. When the page's line (see Spine) slides
+// between the menu and the strip it sends a ripple through the grid: the dots
+// swell outward in a wave that travels away from it and fades.
 
 const GRID_SPACING = 28;
 const DOT_RADIUS = 1.5;
@@ -19,7 +20,7 @@ const LINE_WIDTH = 1;
 const MOUSE_RADIUS = 110;
 const REPEL_FORCE = 26;
 const EASE = 0.1;
-const RIPPLE_PUSH = 9; // px a dot is pushed by the ripple at its strongest
+const RIPPLE_PUSH = 13; // px a dot is pushed by the ripple at its strongest
 // How quickly the fill moves to a new backdrop color (bigger is faster).
 const COLOR_RATE = 8;
 
@@ -130,13 +131,13 @@ export default function Background({ color, fg, isDark }: { color: string; fg: s
           targetX -= Math.cos(angle) * push;
           targetY -= Math.sin(angle) * push;
         }
-        if (spineState.active) {
+        if (spineState.active && spineState.amp > 0) {
           const d = dot.baseX - spineState.x;
           const away = Math.abs(d);
           // Waves leave the line and fade with distance; dots right on the
           // line are held still so they don't flip sides.
           const wave = Math.sin(((away - RIPPLE_SPEED * (now / 1000)) / RIPPLE_WAVELENGTH) * Math.PI * 2);
-          const strength = Math.exp(-away / RIPPLE_REACH) * Math.min(1, away / 24) * (0.7 + 0.3 * Math.sin(dot.baseY * 0.011 - (now / 1000) * 0.8));
+          const strength = Math.exp(-away / RIPPLE_REACH) * Math.min(1, away / 24) * (0.75 + 0.25 * Math.sin(dot.baseY * 0.011 - (now / 1000) * 1.5));
           targetX += Math.sign(d) * RIPPLE_PUSH * spineState.amp * strength * wave;
         }
         dot.x += (targetX - dot.x) * EASE;

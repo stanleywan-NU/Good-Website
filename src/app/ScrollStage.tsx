@@ -3,10 +3,12 @@
 import { useEffect, useRef } from "react";
 
 // One continuous scroll made of scenes. The scenes sit stacked in a fixed
-// stage; the page itself is just a tall spacer to scroll through. Each scene
-// fades in, holds, and fades out as you scroll past it, drifting upward so
-// the whole page feels like one downward journey. You have to scroll about
-// `dwell` screens' worth to get from one scene to the next, not a flick.
+// stage; the page itself is just a tall spacer to scroll through. How far
+// you've scrolled only decides which scene is the current one. Changing
+// scene is a timed animation of its own: the old scene fades away, then the
+// next one fades in, and it plays through to the end however fast or slow you
+// scroll, and even if you stop halfway. You're either looking at a scene or
+// watching it hand over to the next, never stuck in between.
 
 export type StageScene = {
   id: string;
@@ -15,9 +17,11 @@ export type StageScene = {
   node: React.ReactNode;
 };
 
-const HOLD = 0.2; // a scene is fully visible within this fraction of its slot, either side of its center
-const FADE = 0.3; // and fades out over this much more
-const DRIFT = 48; // px a scene travels while fading
+const OUT_SECONDS = 0.32; // the old scene fading away
+const IN_SECONDS = 0.5; // the next one fading in
+const IN_STARTS_BELOW = 0.12; // the next one starts once the old one is this faint
+const SWITCH_AT = 0.6; // slots scrolled past the current scene before the next takes over
+const DRIFT = 44; // px a scene travels while it fades
 
 function smooth(x: number) {
   const t = Math.min(1, Math.max(0, x));
@@ -27,69 +31,104 @@ function smooth(x: number) {
 export default function ScrollStage({ scenes, dwell = 1.3 }: { scenes: StageScene[]; dwell?: number }) {
   const wrapRefs = useRef<(HTMLDivElement | null)[]>([]);
   const bodyRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const lastScene = useRef<string | null>(null);
   const n = scenes.length;
   const ids = scenes.map((s) => s.id).join("|");
 
-  // Depends on `ids`, not `scenes`, so the scroll handler doesn't restart (and
-  // re-jump to the #hash) every time the scenes' contents re-render.
+  // Depends on `ids`, not `scenes`, so this doesn't restart every time the
+  // scenes' contents re-render.
   useEffect(() => {
     const idList = ids.split("|");
+    const slot = () => dwell * window.innerHeight;
+    const clampIndex = (i: number) => Math.max(0, Math.min(n - 1, i));
+
+    let current = clampIndex(Math.round(window.scrollY / slot()));
+    const ops: number[] = Array.from({ length: n }, (_, i) => (i === current ? 1 : 0));
     let raf = 0;
-    const update = () => {
-      raf = 0;
-      const slot = dwell * window.innerHeight;
-      const s = window.scrollY;
-      let nearest = 0;
-      let nearestDist = Infinity;
+    let last = 0;
+
+    const announce = () => window.dispatchEvent(new CustomEvent("stage-scene", { detail: idList[current] }));
+
+    const apply = () => {
       for (let i = 0; i < n; i++) {
         const wrap = wrapRefs.current[i];
         const body = bodyRefs.current[i];
         if (!wrap || !body) continue;
-        const d = s - i * slot; // negative: still below, positive: already passed
-        const a = Math.abs(d);
-        let op = 1 - smooth((a - HOLD * slot) / (FADE * slot));
-        if (i === 0 && d < 0) op = 1; // the first scene is already there
-        if (i === n - 1 && d > 0) op = 1; // the last one stays
-        const dir = d < 0 ? 1 : -1;
+        const op = smooth(ops[i]);
+        // Scenes already passed drift up as they leave; the ones ahead wait below.
+        const dir = i < current ? -1 : 1;
         wrap.style.opacity = String(op);
         wrap.style.visibility = op < 0.01 ? "hidden" : "visible";
-        wrap.style.pointerEvents = op > 0.6 ? "auto" : "none";
-        wrap.inert = op < 0.6;
+        wrap.style.pointerEvents = i === current && ops[i] > 0.6 ? "auto" : "none";
+        wrap.inert = !(i === current && ops[i] > 0.6);
         body.style.transform = `translate3d(0, ${dir * (1 - op) * DRIFT}px, 0) scale(${0.97 + 0.03 * op})`;
-        if (a < nearestDist) {
-          nearestDist = a;
-          nearest = i;
+      }
+    };
+
+    const step = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      let othersMax = 0;
+      for (let i = 0; i < n; i++) {
+        if (i === current) continue;
+        ops[i] = Math.max(0, ops[i] - dt / OUT_SECONDS);
+        othersMax = Math.max(othersMax, ops[i]);
+      }
+      if (othersMax < IN_STARTS_BELOW) ops[current] = Math.min(1, ops[current] + dt / IN_SECONDS);
+      apply();
+      const settled = ops[current] >= 1 && othersMax <= 0;
+      raf = settled ? 0 : requestAnimationFrame(step);
+    };
+    const kick = () => {
+      if (raf) return;
+      last = performance.now();
+      raf = requestAnimationFrame(step);
+    };
+
+    // Scrolling decides the current scene; the animation does the rest.
+    const onScroll = () => {
+      const f = window.scrollY / slot();
+      if (Math.abs(f - current) > SWITCH_AT) {
+        const next = clampIndex(Math.round(f));
+        if (next !== current) {
+          current = next;
+          announce();
+          kick();
         }
       }
-      const id = idList[nearest] ?? null;
-      if (id !== lastScene.current) {
-        lastScene.current = id;
-        window.dispatchEvent(new CustomEvent("stage-scene", { detail: id }));
+    };
+
+    // From the sidebar: go straight to that scene, without scrolling through
+    // the ones in between.
+    const onJump = (e: Event) => {
+      const i = Math.max(0, idList.indexOf((e as CustomEvent<string>).detail));
+      window.scrollTo({ top: i * slot(), behavior: "auto" });
+      if (i !== current) {
+        current = i;
+        announce();
+        kick();
       }
     };
-    const request = () => {
-      if (!raf) raf = requestAnimationFrame(update);
-    };
 
-    const jump = (id: string, smoothly: boolean) => {
-      const i = Math.max(0, idList.indexOf(id));
-      window.scrollTo({ top: i * dwell * window.innerHeight, behavior: smoothly ? "smooth" : "auto" });
-    };
-    const onJump = (e: Event) => jump((e as CustomEvent<string>).detail, true);
-
-    window.addEventListener("scroll", request, { passive: true });
-    window.addEventListener("resize", request);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
     window.addEventListener("stage-jump", onJump);
     // Arriving on /#limitus lands on that scene.
-    if (window.location.hash) jump(window.location.hash.slice(1), false);
-    update();
+    if (window.location.hash) {
+      const i = idList.indexOf(window.location.hash.slice(1));
+      if (i > 0) {
+        window.scrollTo({ top: i * slot(), behavior: "auto" });
+        current = i;
+        ops.fill(0);
+        ops[i] = 1;
+      }
+    }
+    apply();
+    announce();
     return () => {
-      window.removeEventListener("scroll", request);
-      window.removeEventListener("resize", request);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
       window.removeEventListener("stage-jump", onJump);
       if (raf) cancelAnimationFrame(raf);
-      lastScene.current = null;
     };
   }, [dwell, n, ids]);
 

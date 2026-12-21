@@ -1,113 +1,136 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef } from "react";
+import { RIPPLE_REACH, RIPPLE_SPEED, RIPPLE_WAVELENGTH, spineState } from "./spineState";
 
-// The line the menu and the progress strip share, drawn like a design tool's
-// ruler: a thin line with tick marks along it (every fifth one longer) and a
-// small square handle at each end, like the corners of a selected frame. It
-// grows out from the middle when the page opens, and the ticks near your
-// cursor stretch out toward it and settle back, the way the dots do.
+// The line the menu and the progress strip share. It's a gently rippling
+// vertical wave, and it sends rings outward on both sides: faint copies of
+// itself that travel away and fade. The same waves bend the dots (or the grid
+// lines) in the background, so the line looks like the source of a ripple
+// moving across the page. It grows out from the middle when the page opens,
+// and when it slides between the menu and the strip it sends a bigger ripple.
 
-const CANVAS_WIDTH = 56;
-const LINE_X = 8; // where the line sits inside the canvas (room for the handles)
-const LINE_WIDTH = 3;
 const MARGIN = 28; // the line stops this far from the top and bottom
-const SPACING = 14;
-const LONG_EVERY = 5;
-const SHORT = 6;
-const LONG = 12;
-const BULGE = 10; // how much more a tick grows right under the cursor
-const REACH_Y = 80; // how far up and down the cursor's pull reaches
-const REACH_X = 180; // and how far sideways
+const LINE_WIDTH = 2.6;
 const GROW_DELAY = 200;
 const GROW_MS = 1100;
+const SLIDE_MS = 750;
+const STEP = 6; // px between points when drawing a wavy line
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
-export default function Spine({ fg }: { fg: string }) {
+export default function Spine({ fg, x }: { fg: string; x: number }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fgRef = useRef(fg);
+  const targetRef = useRef(x);
   useLayoutEffect(() => {
     fgRef.current = fg;
-  }, [fg]);
+    targetRef.current = x;
+  }, [fg, x]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
 
+    let width = 0;
     let height = 0;
-    let pull: number[] = [];
-    const mouse = { x: -1000, y: -1000 };
     const born = performance.now();
+    let slideFrom = targetRef.current;
+    let slideTo = targetRef.current;
+    let slideStart = 0;
+    let lineX = targetRef.current;
+    let lastX = lineX;
+    let lastNow = born;
+    let energy = 0.9; // starts high: the page opening is the first ripple
     let raf = 0;
 
     const resize = () => {
       const dpr = window.devicePixelRatio || 1;
+      width = window.innerWidth;
       height = window.innerHeight;
-      canvas.width = CANVAS_WIDTH * dpr;
+      canvas.width = width * dpr;
       canvas.height = height * dpr;
-      canvas.style.width = `${CANVAS_WIDTH}px`;
+      canvas.style.width = `${width}px`;
       canvas.style.height = `${height}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      pull = new Array(Math.floor((height - MARGIN * 2) / SPACING) + 1).fill(0);
-    };
-    const onMove = (e: MouseEvent) => {
-      mouse.x = e.clientX;
-      mouse.y = e.clientY;
     };
 
     const render = (now: number) => {
+      const dt = Math.max(0.001, Math.min(0.1, (now - lastNow) / 1000));
+      lastNow = now;
+      const t = now / 1000;
+
+      // Slide toward wherever the line should be (menu side or strip side).
+      if (targetRef.current !== slideTo) {
+        slideFrom = lineX;
+        slideTo = targetRef.current;
+        slideStart = now;
+      }
+      if (slideStart) lineX = slideFrom + (slideTo - slideFrom) * easeInOut(clamp01((now - slideStart) / SLIDE_MS));
+
+      // The faster it moves, the bigger the ripple it makes.
+      const speed = Math.abs(lineX - lastX) / dt;
+      lastX = lineX;
+      energy += (clamp01(speed / 700) - energy) * Math.min(1, dt * 3);
+      spineState.active = true;
+      spineState.x = lineX;
+      spineState.amp = 0.8 + 1.0 * energy;
+
+      ctx.clearRect(0, 0, width, height);
+      ctx.strokeStyle = fgRef.current;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
       const grow = easeInOut(clamp01((now - born - GROW_DELAY) / GROW_MS));
-      ctx.clearRect(0, 0, CANVAS_WIDTH, height);
       const centerY = height / 2;
       const half = ((height - MARGIN * 2) / 2) * grow;
-      // The canvas slides sideways with the menu, so ask where the line is now.
-      const lineScreenX = canvas.getBoundingClientRect().left + LINE_X + LINE_WIDTH / 2;
-      ctx.fillStyle = fgRef.current;
+      if (half > 0) {
+        const wobble = (2 + 3 * energy) * 1; // how far the line itself sways sideways
+        const shape = (y: number) => wobble * Math.sin(y * 0.028 - t * 2.4) * (0.7 + 0.3 * Math.sin(y * 0.011 - t * 0.8));
+        const drawWave = (offsetX: number, scale: number) => {
+          ctx.beginPath();
+          for (let y = centerY - half; y <= centerY + half; y += STEP) {
+            const px = lineX + offsetX + shape(y) * scale;
+            if (y === centerY - half) ctx.moveTo(px, y);
+            else ctx.lineTo(px, y);
+          }
+          ctx.stroke();
+        };
 
-      // The line.
-      ctx.globalAlpha = 0.6;
-      ctx.fillRect(LINE_X, centerY - half, LINE_WIDTH, half * 2);
+        // Rings travelling outward, matching the waves that bend the dots.
+        const crest = RIPPLE_WAVELENGTH / 4;
+        const travelled = (RIPPLE_SPEED * t) % RIPPLE_WAVELENGTH;
+        ctx.lineWidth = 1.6;
+        for (let n = 0; n * RIPPLE_WAVELENGTH < RIPPLE_REACH * 1.6; n++) {
+          const d = travelled + crest + n * RIPPLE_WAVELENGTH;
+          const alpha = Math.exp(-d / (RIPPLE_REACH * 0.8)) * clamp01(d / 30) * (0.18 + 0.3 * energy);
+          if (alpha < 0.01) continue;
+          ctx.globalAlpha = alpha;
+          // Rings sway more the further they've travelled, like a spreading ripple.
+          const sway = 0.9 + d / 140;
+          drawWave(d, sway);
+          drawWave(-d, sway);
+        }
 
-      // The ticks, starting from the middle as the line grows.
-      const topY = MARGIN + ((height - MARGIN * 2) - (pull.length - 1) * SPACING) / 2;
-      for (let i = 0; i < pull.length; i++) {
-        const y = topY + i * SPACING;
-        const fromCenter = Math.abs(y - centerY);
-        const fade = clamp01((half - fromCenter) / 30); // new ticks fade in at the growing tips
-        const dy = (mouse.y - y) / REACH_Y;
-        const dx = (mouse.x - lineScreenX) / REACH_X;
-        const want = Math.exp(-(dy * dy) - dx * dx);
-        pull[i] += (want - pull[i]) * 0.16;
-        if (fade <= 0) continue;
-        const long = i % LONG_EVERY === 0;
-        const length = (long ? LONG : SHORT) + pull[i] * BULGE * (long ? 1 : 1.25);
-        ctx.globalAlpha = (0.4 + 0.45 * pull[i]) * fade;
-        ctx.fillRect(LINE_X + LINE_WIDTH, y - 0.75, length, 1.5);
-      }
-
-      // The handles at the two ends, once the line has arrived.
-      const handleAlpha = clamp01((grow - 0.92) / 0.08);
-      if (handleAlpha > 0) {
-        ctx.globalAlpha = handleAlpha;
-        const cx = LINE_X + LINE_WIDTH / 2;
-        for (const y of [MARGIN, height - MARGIN]) ctx.fillRect(cx - 4, y - 4, 8, 8);
+        // The line itself.
+        ctx.globalAlpha = 0.7;
+        ctx.lineWidth = LINE_WIDTH;
+        drawWave(0, 1);
       }
       raf = requestAnimationFrame(render);
     };
 
     window.addEventListener("resize", resize);
-    window.addEventListener("mousemove", onMove);
     resize();
     raf = requestAnimationFrame(render);
     return () => {
       window.removeEventListener("resize", resize);
-      window.removeEventListener("mousemove", onMove);
       cancelAnimationFrame(raf);
+      spineState.active = false;
     };
   }, []);
 
-  return <canvas ref={canvasRef} aria-hidden className="block" />;
+  return <canvas ref={canvasRef} aria-hidden className="pointer-events-none fixed inset-0 z-40" />;
 }

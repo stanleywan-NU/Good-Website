@@ -369,23 +369,11 @@ function Sidebar({
       )}
 
       {/* The line: the spine the menu and the progress strip share (see
-          Spine). It grows out from the middle when the page opens, sits beside
-          the menu while it's open, and slides left to rest beside the strip
-          when the menu folds away, then back out again. */}
-      {!narrow && (
-        <div
-          aria-hidden
-          className="pointer-events-none fixed top-0 left-0 z-40"
-          style={{
-            // The canvas has 8px of room to the left of the line for its handles.
-            marginLeft: -8,
-            transform: `translateX(${open ? MENU_LINE_X : STRIP_LINE_X}px)`,
-            transition: `transform 750ms ${EASE_SLIDE}`,
-          }}
-        >
-          <Spine fg={fg} />
-        </div>
-      )}
+          Spine). It's a gentle wave that sends ripples across the dots. It
+          sits beside the menu while it's open, slides left to rest beside the
+          strip when the menu folds away (sending a bigger ripple as it goes),
+          then back out again. */}
+      {!narrow && <Spine fg={fg} x={open ? MENU_LINE_X : STRIP_LINE_X} />}
 
       {/* The strip. When the menu folds away it slides out of the line; when
           the menu opens it slides back in. */}

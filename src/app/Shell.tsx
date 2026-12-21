@@ -547,23 +547,54 @@ function useSmoothed(target: number) {
   return state;
 }
 
-// One loop of a cursive "eeee" line, repeated down the strip: every loop is
-// the same loop, so it reads as one pen scribbling the same fun squiggle.
-const SQUIGGLE_LOOPS = 9;
+// One long pen scribble, not a repeating pattern. It's a single curve whose
+// shape keeps changing as it goes down: a big loop, a lazy wave, tight little
+// coils, a wide swoop, a small curl, another big loop, and a flourish at the
+// end. Each row is where (in turns of the pen) the shape reaches that
+// setting: how wide it swings, how tall its loops are, and how fast it
+// travels down. Loops form whenever "tall" beats "down".
+const SQUIGGLE_KEYS: { turn: number; wide: number; tall: number; down: number }[] = [
+  { turn: 0, wide: 14, tall: 25, down: 5.6 }, // a big loop
+  { turn: 1.4, wide: 14, tall: 25, down: 5.6 },
+  { turn: 2.1, wide: 8, tall: 0.5, down: 6.5 }, // settles into a wave
+  { turn: 3.4, wide: 16, tall: 0.5, down: 9 }, // a wider, lazier wave
+  { turn: 4.1, wide: 9, tall: 12, down: 3.6 }, // tight little coils
+  { turn: 5.8, wide: 9, tall: 12, down: 3.6 },
+  { turn: 6.5, wide: 17, tall: 2, down: 10 }, // a wide swoop
+  { turn: 7.4, wide: 17, tall: 2, down: 10 },
+  { turn: 8.1, wide: 5, tall: 9, down: 3 }, // a tiny curl
+  { turn: 8.9, wide: 5, tall: 9, down: 3 },
+  { turn: 9.6, wide: 16, tall: 30, down: 6.2 }, // another big loop, bigger
+  { turn: 10.6, wide: 16, tall: 30, down: 6.2 },
+  { turn: 11.3, wide: 11, tall: 17, down: 5 }, // and a flourish
+  { turn: 12.2, wide: 7, tall: 10, down: 4 },
+];
 const SQUIGGLE_POINTS = (() => {
-  const pts: { x: number; y: number }[] = [];
-  const per = 60; // points per loop
-  const top = 34;
-  const pitch = 36; // how far down each loop travels
-  for (let i = 0; i <= SQUIGGLE_LOOPS * per; i++) {
-    // Start at the loop's rightmost point so the first loop is a whole loop.
-    const th = Math.PI / 2 + (i / per) * Math.PI * 2;
-    pts.push({
-      x: 24 + 15 * Math.sin(th) + 1.5 * Math.cos(th),
-      y: top + ((i / per) * pitch) - 17 * Math.cos(th),
-    });
+  const smooth = (x: number) => x * x * (3 - 2 * x);
+  const at = (turn: number) => {
+    let i = 0;
+    while (i < SQUIGGLE_KEYS.length - 2 && turn > SQUIGGLE_KEYS[i + 1].turn) i++;
+    const a = SQUIGGLE_KEYS[i];
+    const b = SQUIGGLE_KEYS[i + 1];
+    const k = smooth(Math.min(1, Math.max(0, (turn - a.turn) / (b.turn - a.turn))));
+    return { wide: a.wide + (b.wide - a.wide) * k, tall: a.tall + (b.tall - a.tall) * k, down: a.down + (b.down - a.down) * k };
+  };
+  const total = SQUIGGLE_KEYS[SQUIGGLE_KEYS.length - 1].turn;
+  const count = Math.round(total * 56);
+  const raw: { x: number; y: number }[] = [];
+  let drift = 0;
+  for (let i = 0; i <= count; i++) {
+    const turn = (i / count) * total;
+    const th = Math.PI / 2 + turn * Math.PI * 2;
+    const m = at(turn);
+    if (i > 0) drift += m.down * ((Math.PI * 2 * total) / count);
+    raw.push({ x: 24 + m.wide * Math.sin(th), y: drift - m.tall * Math.cos(th) });
   }
-  return pts;
+  // Fit the whole scribble between near the top and near the bottom.
+  const ys = raw.map((q) => q.y);
+  const lo = Math.min(...ys);
+  const hi = Math.max(...ys);
+  return raw.map((q) => ({ x: q.x, y: 14 + ((q.y - lo) / (hi - lo)) * 372 }));
 })();
 const SQUIGGLE = SQUIGGLE_POINTS.map((q, i) => `${i === 0 ? "M" : "L"}${q.x.toFixed(1)} ${q.y.toFixed(1)}`).join("");
 
@@ -630,14 +661,12 @@ function ProgressShape({ shape, progress, fg, narrow }: { shape: Shape; progress
         Array.from({ length: STEP_COUNT }).map((_, i) => {
           const left = i % 2 === 0;
           const level = clamp01(p * STEP_COUNT - i + 0.35);
-          // A foot pointing down the page: heel on top, ball and toes below.
+          // A shoe print pointing down the page: a heel block on top and a
+          // rounded sole below it, with a gap between, and no toes.
           const foot = (
             <>
-              <ellipse cx="0" cy="-8.6" rx="2.9" ry="3.3" />
-              <ellipse cx="0.3" cy="-0.2" rx="4.1" ry="5.6" />
-              <circle cx="-2.7" cy="9" r="1.35" />
-              <circle cx="0" cy="10" r="1.5" />
-              <circle cx="2.7" cy="9" r="1.35" />
+              <rect x="-3.5" y="-12.5" width="7" height="6.4" rx="3" />
+              <path d="M-3.8 -3 C-5.5 2 -5.8 6 -4.8 9.5 C-4 12.6 4 12.6 4.8 9.5 C5.8 6 5.5 2 3.8 -3 C2 -4.3 -2 -4.3 -3.8 -3 Z" />
             </>
           );
           const tf = `translate(${left ? 13 : 35} ${24 + i * 31.5}) rotate(${left ? 7 : -7}) scale(1.3)`;

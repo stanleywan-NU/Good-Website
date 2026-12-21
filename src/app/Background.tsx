@@ -10,11 +10,11 @@ import { MENU_LINE_X, spineTarget, STRIP_LINE_X } from "./spineLayout";
 //
 // The dots hang from the line like a curtain. When the line slides out to the
 // menu, or back to the strip, the whole field moves with it, evenly. The line
-// picks up speed and stops dead, and that stop is what makes the ripple: the
-// dots still have their momentum, so a jolt runs out from the line across the
-// screen. After closing it also bounces off the far edge and comes back to the
-// line. The dots squeeze together and let go, swelling a little as it passes
-// through them. The line is straight and solid,
+// picks up speed, hits its stop and bounces off it, and that hit is what makes
+// the ripple: the dots still have their momentum, so a jolt crosses the screen,
+// out from the line after it opens and back in toward the line after it closes.
+// The dots squeeze together and let go, swelling a little as it passes through
+// them. The line is straight and solid,
 // and nothing is ever drawn to the left of it, even when the cursor pushes the
 // dots.
 
@@ -46,11 +46,17 @@ const GROW_MS = 1100;
 const FIRST_GAP = GRID_SPACING / 2;
 const EDGE = 4;
 
+// The bounce: the line hits its stop, springs back the way it came, hops once
+// more and settles. The dots hang from it, so they bounce with it.
+const RECOIL = 18; // px of the first hop, after a full trip
+const RECOIL_FIRST = 0.18; // seconds
+const RECOIL_SECOND = 0.12; // seconds
+const RECOIL_SECOND_SIZE = 0.3; // as a share of the first
+
 // The ripple: the jolt from the line stopping. Each dot swings on the way the
-// line was going, rebounds a little and settles, a little later the further it
-// is from the line.
+// line was going, rebounds a little and settles. After opening it starts at the
+// line and runs right; after closing it starts at the right edge and runs left.
 const RIPPLE_SPEED = 2000; // px per second the jolt travels
-const BOUNCE_SPEED = 2600; // quicker after closing, as it has to go out and back
 const RIPPLE_SHIFT = 46; // sets the size of the swing (the dot gets about 60% of it)
 const RIPPLE_PEAK = 28; // px of the biggest swing, where the swell is strongest
 const RIPPLE_PERIOD = 0.36; // seconds for one swing out and back
@@ -67,6 +73,14 @@ function swing(t: number) {
   if (t <= 0) return 0;
   const wave = Math.sin((t / RIPPLE_PERIOD) * Math.PI * 2) * Math.exp(-t / RIPPLE_DECAY);
   return wave * (1 - Math.exp(-t / RIPPLE_ATTACK));
+}
+
+// How far back from its stop the line is, `t` seconds after hitting it (1 at
+// the top of the first hop).
+function recoil(t: number) {
+  if (t < RECOIL_FIRST) return Math.sin((t / RECOIL_FIRST) * Math.PI);
+  if (t < RECOIL_FIRST + RECOIL_SECOND) return RECOIL_SECOND_SIZE * Math.sin(((t - RECOIL_FIRST) / RECOIL_SECOND) * Math.PI);
+  return 0;
 }
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
@@ -123,6 +137,8 @@ export default function Background({ color, fg, isDark }: { color: string; fg: s
     let slideStart = 0;
     let lineBorn = 0;
     let ripples: { born: number; push: number }[] = [];
+    // The last time the line hit its stop, for the bounce.
+    let hit = { born: 0, push: 0 };
     // Where the first column sits when there's no line (a phone).
     let plainStartX = 0;
 
@@ -200,14 +216,17 @@ export default function Background({ color, fg, isDark }: { color: string; fg: s
           if (progress === 1) {
             // It has just stopped: this is the slam.
             const trip = slideTo - slideFrom;
-            ripples.push({ born: slideStart + SLIDE_MS, push: Math.sign(trip) * Math.min(1, Math.abs(trip) / FULL_TRIP) });
+            hit = { born: slideStart + SLIDE_MS, push: Math.sign(trip) * Math.min(1, Math.abs(trip) / FULL_TRIP) };
+            ripples.push(hit);
             slideStart = 0;
           }
+        } else {
+          lineX = slideTo - hit.push * RECOIL * recoil((now - hit.born) / 1000);
         }
       }
 
       // A ripple is dropped once it has crossed the screen and settled.
-      const lasts = (width * 2) / RIPPLE_SPEED + RIPPLE_DECAY * 6;
+      const lasts = width / RIPPLE_SPEED + RIPPLE_DECAY * 6;
       ripples = lineX === null ? [] : ripples.filter((r) => (now - r.born) / 1000 < lasts);
       const origin = lineX === null ? plainStartX : lineX + FIRST_GAP;
 
@@ -229,18 +248,10 @@ export default function Background({ color, fg, isDark }: { color: string; fg: s
         const ty = dot.baseY;
         let shift = 0;
         if (lineX !== null) {
-          const out = Math.max(0, home - lineX);
           for (const ripple of ripples) {
-            const age = (now - ripple.born) / 1000;
-            let moved;
-            if (ripple.push > 0) {
-              moved = swing(age - out / RIPPLE_SPEED);
-            } else {
-              // Out to the far edge, then back again.
-              const back = width - lineX + Math.max(0, width - home);
-              moved = swing(age - out / BOUNCE_SPEED) + swing(age - back / BOUNCE_SPEED);
-            }
-            shift += ripple.push * RIPPLE_SHIFT * moved;
+            const distance = ripple.push > 0 ? home - lineX : width - home;
+            const since = (now - ripple.born) / 1000 - Math.max(0, distance) / RIPPLE_SPEED;
+            shift += ripple.push * RIPPLE_SHIFT * swing(since);
           }
         }
         const tx = home + shift;

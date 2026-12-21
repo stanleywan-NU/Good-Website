@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { flushSync } from "react-dom";
 import { usePathname, useRouter } from "next/navigation";
 import Background from "./Background";
-import Spine from "./Spine";
+import { MENU_LINE_X, spineTarget, STRIP_LINE_X } from "./spineLayout";
 import { PROJECTS } from "./projects";
 import { BG_DARK, BG_LIGHT, BLACK, INK, PASTEL_YELLOW, PASTEL_YELLOW_DARK, PROGRESS_TRACK, WHITE, pastel } from "./theme";
 
@@ -269,10 +269,6 @@ function LogoMark({ isDark }: { isDark: boolean }) {
 // Tall enough to be the main thing on the left edge; a phone gets a slimmer one.
 const STRIP_HEIGHT = "min(68vh, 680px)";
 const STRIP_HEIGHT_NARROW = "min(40vh, 340px)";
-// The one line that separates the menu / progress strip from the page.
-const MENU_LINE_X = 320;
-// Where the same line rests once the menu has folded into the progress strip.
-const STRIP_LINE_X = 100;
 const EASE_SLIDE = "cubic-bezier(0.65, 0, 0.35, 1)";
 // How far from the left edge you can be and still open the sidebar.
 const STRIP_REACH = 150;
@@ -319,6 +315,17 @@ function Sidebar({
 
   // On a phone the sidebar would cover the page, so it only opens on a tap.
   const open = narrow ? pinned : !scrolled || hover || pinned;
+
+  // Tell the background (the layer the line lives in) where the line should be:
+  // beside the menu while it's open, beside the strip when it's folded away.
+  useEffect(() => {
+    spineTarget.x = narrow ? null : open ? MENU_LINE_X : STRIP_LINE_X;
+  }, [narrow, open]);
+  useEffect(() => {
+    return () => {
+      spineTarget.x = null;
+    };
+  }, []);
 
   const enter = () => {
     if (leaveTimer.current) window.clearTimeout(leaveTimer.current);
@@ -367,13 +374,6 @@ function Sidebar({
           onMouseLeave={leave}
         />
       )}
-
-      {/* The line: the spine the menu and the progress strip share (see
-          Spine). It's a gentle wave that sends ripples across the dots. It
-          sits beside the menu while it's open, slides left to rest beside the
-          strip when the menu folds away (sending a bigger ripple as it goes),
-          then back out again. */}
-      {!narrow && <Spine fg={fg} x={open ? MENU_LINE_X : STRIP_LINE_X} />}
 
       {/* The strip. When the menu folds away it slides out of the line; when
           the menu opens it slides back in. */}

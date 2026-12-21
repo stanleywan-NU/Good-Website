@@ -1,0 +1,12 @@
+// The line that the menu and the progress strip share lives in the background
+// layer, among the dots. This is where it rests in each state, and where the
+// menu (which owns the open / closed state) tells the background it should be.
+
+// Beside the progress strip when the menu is folded away.
+export const STRIP_LINE_X = 100;
+// Beside the open menu.
+export const MENU_LINE_X = 320;
+
+// Written by the menu, read by the background every frame. null means there's
+// no line (a phone-sized screen), so the background stays plain.
+export const spineTarget: { x: number | null } = { x: null };

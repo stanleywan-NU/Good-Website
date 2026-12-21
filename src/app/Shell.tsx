@@ -268,8 +268,11 @@ function LogoMark({ isDark }: { isDark: boolean }) {
 // Tall enough to be the main thing on the left edge; a phone gets a slimmer one.
 const STRIP_HEIGHT = "min(68vh, 680px)";
 const STRIP_HEIGHT_NARROW = "min(40vh, 340px)";
-// The border line that separates the open menu from the rest of the page.
+// The one line that separates the menu / progress strip from the page.
 const MENU_LINE_X = 330;
+// Where the same line rests once the menu has folded into the progress strip.
+const STRIP_LINE_X = 100;
+const EASE_SLIDE = "cubic-bezier(0.65, 0, 0.35, 1)";
 // How far from the left edge you can be and still open the sidebar.
 const STRIP_REACH = 150;
 const SIDEBAR_REACH = 350;
@@ -364,29 +367,31 @@ function Sidebar({
         />
       )}
 
-      {/* The line that separates the open menu from the page. It grows out from
-          the middle, up and down, until it nearly reaches the top and bottom. */}
+      {/* The line: the spine the menu and the progress strip share. It grows
+          out from the middle (up and down) when the page opens, sits beside
+          the menu while it's open, and slides left to rest beside the strip
+          when the menu folds away, then back out again. */}
       {!narrow && (
         <div
           aria-hidden
-          className="pointer-events-none fixed z-40"
+          className="pointer-events-none fixed left-0 z-40"
           style={{
-            left: MENU_LINE_X,
             top: 28,
             bottom: 28,
             width: 3,
-            borderRadius: 1.5,
-            backgroundColor: `color-mix(in srgb, ${fg} 55%, transparent)`,
-            transformOrigin: "50% 50%",
-            transform: open ? "scaleY(1)" : "scaleY(0)",
-            transition: open
-              ? "transform 900ms cubic-bezier(0.65, 0, 0.35, 1) 150ms"
-              : "transform 350ms cubic-bezier(0.65, 0, 0.35, 1)",
+            transform: `translateX(${open ? MENU_LINE_X : STRIP_LINE_X}px)`,
+            transition: `transform 750ms ${EASE_SLIDE}`,
           }}
-        />
+        >
+          <div
+            className="spine-grow h-full w-full"
+            style={{ borderRadius: 1.5, backgroundColor: `color-mix(in srgb, ${fg} 55%, transparent)` }}
+          />
+        </div>
       )}
 
-      {/* The strip. */}
+      {/* The strip. When the menu folds away it slides out of the line; when
+          the menu opens it slides back in. */}
       <button
         type="button"
         data-cursor-melt
@@ -401,8 +406,11 @@ function Sidebar({
           left: 8,
           padding: narrow ? "10px 8px" : "16px 0",
           opacity: open ? 0 : 1,
+          transform: open ? "translateX(36px)" : "translateX(0)",
           pointerEvents: open ? "none" : "auto",
-          transition: "opacity 220ms ease-out",
+          transition: open
+            ? `opacity 200ms ease-out, transform 350ms ${EASE_SLIDE}`
+            : `opacity 450ms ease-out 300ms, transform 650ms ${EASE_SLIDE} 300ms`,
         }}
       >
         <ProgressShape shape={shape} progress={progress} fg={fg} narrow={narrow} />
@@ -425,10 +433,14 @@ function Sidebar({
             ? { backgroundColor: site.bg, border: `3px solid ${site.border}`, borderRadius: 18, padding: 10, left: 16, width: 230 }
             : {}),
           opacity: open ? 1 : 0,
-          transform: open ? "translateX(0)" : "translateX(-14px)",
+          transform: open ? "translateX(0)" : "translateX(-48px)",
           visibility: open ? "visible" : "hidden",
           pointerEvents: open ? "auto" : "none",
-          transition: "opacity 220ms ease-out, transform 220ms ease-out, visibility 220ms",
+          // Folding away: slips left as the line follows. Opening: waits a
+          // beat for the line, then slides in from the left.
+          transition: open
+            ? `opacity 420ms ease-out 250ms, transform 600ms ${EASE_SLIDE} 200ms, visibility 0s`
+            : `opacity 300ms ease-in, transform 500ms ${EASE_SLIDE}, visibility 0s linear 500ms`,
         }}
       >
         <ul className="m-0 flex list-none flex-col p-0">

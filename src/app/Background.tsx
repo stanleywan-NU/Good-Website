@@ -33,12 +33,14 @@ const SLIDE_MS = 750;
 const GROW_DELAY = 200;
 const GROW_MS = 1100;
 
-// The push. Dots the line has passed are squeezed into a pile just ahead of
-// it; the pile is a share of the distance travelled, up to a cap, and the
-// dots further ahead are nudged by an amount that fades with distance.
+// The push. Nothing is ever left of the line: every dot that would be there is
+// squeezed into a pile just ahead of it, so the pile grows as the line moves
+// out and thins again as it comes back. The pile is a share of how far from
+// the left edge the line is, up to a cap, and the dots further ahead are
+// nudged by an amount that fades with distance.
 const PLOW_GAP = 3; // px between the line and the first dot
-const PLOW_SHARE = 0.5;
-const PLOW_MAX = 110;
+const PLOW_SHARE = 0.55;
+const PLOW_MAX = 140;
 const PLOW_FALLOFF = 220;
 
 // The ripple: a wave simulated along the width of the screen. The line acts as
@@ -234,17 +236,14 @@ export default function Background({ color, fg, isDark }: { color: string; fg: s
         const ty = dot.baseY;
         if (lineX !== null) {
           const lx = lineX + sway(dot.baseY);
-          const travelled = lx - STRIP_LINE_X;
-          const pile = Math.min(travelled * PLOW_SHARE, PLOW_MAX);
-          if (dot.baseX > STRIP_LINE_X) {
-            if (dot.baseX <= lx) {
-              // The line has passed this dot: it's been shoved into the pile
-              // ahead of the line, in the same order it was in.
-              tx = lx + PLOW_GAP + ((dot.baseX - STRIP_LINE_X) / travelled) * pile;
-            } else {
-              // Ahead of the line: nudged along, less the further away it is.
-              tx = dot.baseX + (PLOW_GAP + pile) * Math.exp(-(dot.baseX - lx) / PLOW_FALLOFF);
-            }
+          const pile = Math.min(lx * PLOW_SHARE, PLOW_MAX);
+          if (dot.baseX <= lx) {
+            // Behind the line: shoved into the pile ahead of it, in the same
+            // order the dots were in.
+            tx = lx + PLOW_GAP + ((dot.baseX + GRID_SPACING) / (lx + GRID_SPACING)) * pile;
+          } else {
+            // Ahead of the line: nudged along, less the further away it is.
+            tx = dot.baseX + (PLOW_GAP + pile) * Math.exp(-(dot.baseX - lx) / PLOW_FALLOFF);
           }
           // The ripple, bent a little by height so the waves aren't ruler-straight.
           tx += sampleU(dot.baseX + 36 * Math.sin(dot.baseY * 0.009)) * (0.8 + 0.2 * Math.sin(dot.baseY * 0.013));

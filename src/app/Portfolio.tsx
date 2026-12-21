@@ -2361,11 +2361,13 @@ export default function Home({ initialIndex = null }: { initialIndex?: number | 
     </h1>
   );
 
-  // The logo: an S whose two ends reach out to meet the ring around it, on
-  // the yellow circle. The yellow stops under the middle of the ring so none
-  // of it shows outside the outline. The ring's outer edge is the mark's edge
-  // (the scale takes it from 44.5 units out to 50). In dark mode the ring is
-  // white like every other outline, while the S stays dark on the yellow.
+  // The logo: an S made of three strands joined by two tight turns, tilted
+  // up to the right, on the yellow circle. Its two ends run out under the
+  // ring so the S grows from the outline. The yellow stops under the middle
+  // of the ring so none of it shows outside the outline. The ring's outer
+  // edge is the mark's edge (the scale takes it from 44.5 units out to 50).
+  // In dark mode the ring is white like every other outline, while the S
+  // stays dark on the yellow.
   const logoMark = (
     <svg
       width={LOGO_SIZE}
@@ -2377,10 +2379,17 @@ export default function Home({ initialIndex = null }: { initialIndex?: number | 
     >
       <g transform="translate(50 50) scale(1.1236) translate(-50 -50)" fill="none" strokeWidth="7" strokeLinecap="round">
         <circle cx="50" cy="50" r="41" fill={pastelYellow} />
-        <path
-          d="M79 21C71 29 62 28.5 50 28.5C42 28.5 36.5 33 36.5 39.5C36.5 46 43 48 50 50C57 52 63.5 54 63.5 60.5C63.5 67 58 71.5 50 71.5C38 71.5 29 71 21 79"
-          stroke={isDark ? BG_DARK : INK}
-        />
+        {/* Three strands joined by two tight turns, tilted up to the right.
+            The strand ends stop under the ring, so the S grows from it. */}
+        <g transform="rotate(-30 50 50)">
+          <path
+            d="M88.3 35.5H36A7.25 7.25 0 0 0 36 50H64A7.25 7.25 0 0 1 64 64.5H11.7"
+            stroke={isDark ? BG_DARK : INK}
+            strokeWidth="10"
+            strokeLinecap="butt"
+            strokeLinejoin="round"
+          />
+        </g>
         <circle cx="50" cy="50" r="41" stroke={isDark ? WHITE : INK} />
       </g>
     </svg>

@@ -1,19 +1,19 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { spineTarget, STRIP_LINE_X } from "./spineLayout";
+import { spineTarget } from "./spineLayout";
 
 // The page background, and the layer the menu's line lives in: a fill in the
 // current backdrop color (it eases from one project's color to the next), a
 // dot grid on top in light mode (a square grid of lines in dark mode), and the
 // line itself drawn among the dots.
 //
-// The dots react to the cursor (they ease away from it and back). They also
-// react to the line, physically. When the line slides out to the menu it
-// shoves the dots in its way ahead of it, so they bunch up in front of it and
-// leave the space behind it clear, and a ripple rolls across the whole
-// screen from where the line is. When the line slides back to the strip the
-// dots are pulled back to their places and another ripple goes through.
+// The dots hang from the line like a curtain. When the line slides out to the
+// menu the whole field moves right with it, evenly, and a ripple (the dots
+// squeezing together and letting go) crosses the screen from left to right.
+// When the line slides back to the strip the curtain is drawn back and the
+// ripple comes the other way. The line is straight and solid, and nothing is
+// ever drawn to the left of it, even when the cursor pushes the dots.
 
 const GRID_SPACING = 28;
 const DOT_RADIUS = 1.5;
@@ -29,32 +29,25 @@ const COLOR_RATE = 8;
 // The line.
 const LINE_WIDTH = 2.6;
 const OVERSHOOT = 6; // it runs this far past the top and bottom so it fills the whole height
-const SLIDE_MS = 750;
+// Kept gentle: a dot grid that moves close to half a space per frame appears
+// to flicker instead of slide.
+const SLIDE_MS = 850;
 const GROW_DELAY = 200;
 const GROW_MS = 1100;
 
-// The push. Nothing is ever left of the line: every dot that would be there is
-// squeezed into a pile just ahead of it, so the pile grows as the line moves
-// out and thins again as it comes back. The pile is a share of how far from
-// the left edge the line is, up to a cap, and the dots further ahead are
-// nudged by an amount that fades with distance.
-const PLOW_GAP = 3; // px between the line and the first dot
-const PLOW_SHARE = 0.55;
-const PLOW_MAX = 140;
-const PLOW_FALLOFF = 220;
+// The curtain: the first column of dots hangs this far from the line, and no
+// dot can be pushed closer to it than EDGE.
+const FIRST_GAP = GRID_SPACING / 2;
+const EDGE = 4;
 
-// The ripple: a wave simulated along the width of the screen. The line acts as
-// a piston in it: pushing it moves the dots a little, and while it's moving
-// it also shakes, sending waves that run out to both edges and die away.
-const CELL = 8;
-const WAVE_SPEED = 700; // px per second
-const WAVE_DAMPING = 1.6; // per second
-const PISTON_RATIO = 0.06; // how far the line drags the dots around it, per px it has moved
-const RIPPLE_AMP = 10; // px of shake at full speed
-const RIPPLE_HZ = 3.2;
+// The ripple: one band of displacement that travels across the screen. Dots
+// squeeze together at its front and spread back out behind it.
+const RIPPLE_SPEED = 1100; // px per second
+const RIPPLE_SHIFT = 32; // px a dot moves at the middle of the band
+const RIPPLE_WIDTH = 90; // px
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
-const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const easeInOut = (t: number) => -(Math.cos(Math.PI * t) - 1) / 2;
 
 function hexToRgb(hex: string): [number, number, number] {
   const h = hex.replace("#", "");
@@ -98,18 +91,15 @@ export default function Background({ color, fg, isDark }: { color: string; fg: s
     let raf = 0;
     let last = performance.now();
 
-    // The line and the wave.
+    // The line, and any ripples still crossing the screen.
     let lineX: number | null = null;
     let slideFrom = 0;
     let slideTo = 0;
     let slideStart = 0;
     let lineBorn = 0;
-    let lastLineX = 0;
-    let energy = 0; // how hard the line is moving right now, 0 to 1
-    let pistonLast = 0;
-    let cells = 0;
-    let u = new Float32Array(0); // how far the screen has been shoved sideways at each cell
-    let v = new Float32Array(0); // and how fast
+    let ripples: { born: number; from: number; dir: 1 | -1 }[] = [];
+    // Where the first column sits when there's no line (a phone).
+    let plainStartX = 0;
 
     const buildGrid = () => {
       const cols = Math.round(width / GRID_SPACING);
@@ -120,10 +110,12 @@ export default function Background({ color, fg, isDark }: { color: string; fg: s
       gridCols = 0;
       gridRows = 0;
       // Start at or past the top-left corner and run past the bottom-right
-      // so the grid reaches every edge of the screen.
-      const firstX = startX - Math.ceil(startX / GRID_SPACING) * GRID_SPACING;
+      // so the grid reaches every edge of the screen. Across, each dot only
+      // remembers how far it is from the first column, so the whole field can
+      // be moved with the line.
+      plainStartX = startX - Math.ceil(startX / GRID_SPACING) * GRID_SPACING;
       const firstY = startY - Math.ceil(startY / GRID_SPACING) * GRID_SPACING;
-      for (let x = firstX; x <= width + GRID_SPACING; x += GRID_SPACING) {
+      for (let x = 0; x <= width + GRID_SPACING * 2; x += GRID_SPACING) {
         gridCols++;
         gridRows = 0;
         for (let y = firstY; y <= height + GRID_SPACING; y += GRID_SPACING) {
@@ -142,9 +134,6 @@ export default function Background({ color, fg, isDark }: { color: string; fg: s
       canvas.style.width = `${width}px`;
       canvas.style.height = `${height}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      cells = Math.ceil(width / CELL) + 2;
-      u = new Float32Array(cells);
-      v = new Float32Array(cells);
       buildGrid();
     };
 
@@ -153,16 +142,9 @@ export default function Background({ color, fg, isDark }: { color: string; fg: s
       mouse.y = e.clientY;
     };
 
-    const sampleU = (x: number) => {
-      const f = Math.min(cells - 2, Math.max(0, x / CELL));
-      const i = Math.floor(f);
-      return u[i] + (u[i + 1] - u[i]) * (f - i);
-    };
-
     const render = (now: number) => {
       const dt = Math.max(0.001, Math.min(0.05, (now - last) / 1000));
       last = now;
-      const t = now / 1000;
       const k = 1 - Math.exp(-dt * COLOR_RATE);
       const cur = currentRef.current;
       const tar = targetRef.current;
@@ -181,9 +163,9 @@ export default function Background({ color, fg, isDark }: { color: string; fg: s
         slideFrom = slideTo = want;
         slideStart = 0;
         lineBorn = now;
-        lastLineX = want;
       } else {
         if (want !== slideTo) {
+          ripples.push({ born: now, from: lineX, dir: want > slideTo ? 1 : -1 });
           slideFrom = lineX;
           slideTo = want;
           slideStart = now;
@@ -191,63 +173,36 @@ export default function Background({ color, fg, isDark }: { color: string; fg: s
         if (slideStart) lineX = slideFrom + (slideTo - slideFrom) * easeInOut(clamp01((now - slideStart) / SLIDE_MS));
       }
 
-      // --- the wave ----------------------------------------------------------
-      if (lineX !== null) {
-        const speed = Math.abs(lineX - lastLineX) / dt;
-        lastLineX = lineX;
-        const push = clamp01(speed / 600);
-        // Up quickly while it moves, then dies away slowly, so the waves keep
-        // rolling out after it stops.
-        energy += (push - energy) * Math.min(1, dt * (push > energy ? 10 : 1.5));
-        if (energy < 0.002) energy = 0;
-        const piston = PISTON_RATIO * (lineX - STRIP_LINE_X) + RIPPLE_AMP * energy * Math.sin(t * Math.PI * 2 * RIPPLE_HZ);
-        const pistonSpeed = (piston - pistonLast) / dt;
-        pistonLast = piston;
-        const steps = Math.max(1, Math.ceil((WAVE_SPEED * dt) / (CELL * 0.5)));
-        const h = dt / steps;
-        const c2 = (WAVE_SPEED * WAVE_SPEED) / (CELL * CELL);
-        const at = Math.round(lineX / CELL);
-        for (let s = 0; s < steps; s++) {
-          for (let i = 1; i < cells - 1; i++) v[i] += (c2 * (u[i - 1] - 2 * u[i] + u[i + 1]) - WAVE_DAMPING * v[i]) * h;
-          for (let i = 1; i < cells - 1; i++) u[i] += v[i] * h;
-          u[0] = u[cells - 1] = 0;
-          for (let j = at - 1; j <= at + 1; j++) {
-            if (j > 0 && j < cells - 1) {
-              u[j] = piston;
-              v[j] = pistonSpeed;
-            }
-          }
-        }
-      } else if (u[1] !== 0 || energy !== 0) {
-        u.fill(0);
-        v.fill(0);
-        energy = 0;
-        pistonLast = 0;
-      }
-      // The line sways a little while it moves, and the dots hug that shape.
-      const sway = (y: number) => 6 * energy * Math.sin(y * 0.012 - t * 5);
+      // Where each ripple's middle is now. It starts just off the side it
+      // comes from (behind the line, or past the right edge) and is dropped
+      // once it has left the other side.
+      const margin = RIPPLE_WIDTH * 2.5;
+      const waves = ripples.map((r) => {
+        const travelled = ((now - r.born) / 1000) * RIPPLE_SPEED;
+        return { ...r, at: r.dir > 0 ? r.from - margin + travelled : width + margin - travelled };
+      });
+      ripples = lineX === null ? [] : ripples.filter((r, i) => (r.dir > 0 ? waves[i].at < width + margin : waves[i].at > -margin));
+      const origin = lineX === null ? plainStartX : lineX + FIRST_GAP;
 
       // --- the dots ----------------------------------------------------------
       const gridMode = darkRef.current;
       ctx.globalAlpha = gridMode ? LINE_OPACITY : DOT_OPACITY;
       ctx.fillStyle = fgRef.current;
+      ctx.save();
+      // Nothing is ever drawn left of the line.
+      if (lineX !== null) {
+        ctx.beginPath();
+        ctx.rect(lineX, 0, width - lineX, height);
+        ctx.clip();
+      }
       for (const dot of dots) {
-        let tx = dot.baseX;
+        const home = origin + dot.baseX;
         const ty = dot.baseY;
+        let shift = 0;
         if (lineX !== null) {
-          const lx = lineX + sway(dot.baseY);
-          const pile = Math.min(lx * PLOW_SHARE, PLOW_MAX);
-          if (dot.baseX <= lx) {
-            // Behind the line: shoved into the pile ahead of it, in the same
-            // order the dots were in.
-            tx = lx + PLOW_GAP + ((dot.baseX + GRID_SPACING) / (lx + GRID_SPACING)) * pile;
-          } else {
-            // Ahead of the line: nudged along, less the further away it is.
-            tx = dot.baseX + (PLOW_GAP + pile) * Math.exp(-(dot.baseX - lx) / PLOW_FALLOFF);
-          }
-          // The ripple, bent a little by height so the waves aren't ruler-straight.
-          tx += sampleU(dot.baseX + 36 * Math.sin(dot.baseY * 0.009)) * (0.8 + 0.2 * Math.sin(dot.baseY * 0.013));
+          for (const wave of waves) shift += wave.dir * RIPPLE_SHIFT * Math.exp(-(((home - wave.at) / RIPPLE_WIDTH) ** 2));
         }
+        const tx = home + shift;
         // The cursor pushes the dots away from where they are now.
         let pushX = 0;
         let pushY = 0;
@@ -262,7 +217,14 @@ export default function Background({ color, fg, isDark }: { color: string; fg: s
         }
         dot.ox += (pushX - dot.ox) * EASE;
         dot.oy += (pushY - dot.oy) * EASE;
-        dot.x = tx + dot.ox;
+        // Toward the line, a dot slows down as it gets close and never reaches
+        // it, whether it's the ripple or the cursor doing the pushing.
+        let move = shift + dot.ox;
+        if (lineX !== null && move < 0) {
+          const room = Math.max(1, home - lineX - EDGE);
+          move = -room * (1 - Math.exp(move / room));
+        }
+        dot.x = home + move;
         dot.y = ty + dot.oy;
         if (!gridMode) {
           ctx.beginPath();
@@ -297,9 +259,17 @@ export default function Background({ color, fg, isDark }: { color: string; fg: s
           }
         };
         for (let c = 0; c < gridCols; c++) curve(gridRows, (r) => dots[c * gridRows + r]);
-        for (let r = 0; r < gridRows; r++) curve(gridCols, (c) => dots[c * gridRows + r]);
+        for (let r = 0; r < gridRows; r++) {
+          // The rows reach all the way to the line.
+          if (lineX !== null) {
+            ctx.moveTo(lineX, dots[r].y);
+            ctx.lineTo(dots[r].x, dots[r].y);
+          }
+          curve(gridCols, (c) => dots[c * gridRows + r]);
+        }
         ctx.stroke();
       }
+      ctx.restore();
 
       // --- the line, among the dots -------------------------------------------
       if (lineX !== null) {
@@ -311,13 +281,9 @@ export default function Background({ color, fg, isDark }: { color: string; fg: s
           ctx.strokeStyle = fgRef.current;
           ctx.lineWidth = LINE_WIDTH;
           ctx.lineCap = "round";
-          ctx.lineJoin = "round";
           ctx.beginPath();
-          for (let y = centerY - half; y <= centerY + half; y += 6) {
-            const px = lineX + sway(y);
-            if (y === centerY - half) ctx.moveTo(px, y);
-            else ctx.lineTo(px, y);
-          }
+          ctx.moveTo(lineX, centerY - half);
+          ctx.lineTo(lineX, centerY + half);
           ctx.stroke();
         }
       }

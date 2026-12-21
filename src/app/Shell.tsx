@@ -255,9 +255,9 @@ function LogoMark({ isDark }: { isDark: boolean }) {
 const STRIP_HEIGHT = "min(68vh, 680px)";
 const STRIP_HEIGHT_NARROW = "min(40vh, 340px)";
 const EASE_SLIDE = "cubic-bezier(0.65, 0, 0.35, 1)";
-// How far from the left edge you can be and still open the sidebar.
-const STRIP_REACH = 150;
-const SIDEBAR_REACH = 350;
+// The menu opens when the cursor is left of the line or touching it; this is
+// how many px past the line's middle still counts as touching.
+const LINE_TOUCH = 4;
 
 // On a phone-sized screen the sidebar opens by tap instead of by pointing.
 function subscribeNarrow(onChange: () => void) {
@@ -314,15 +314,37 @@ function Sidebar({
 
   const enter = () => {
     if (leaveTimer.current) window.clearTimeout(leaveTimer.current);
+    leaveTimer.current = null;
     setHover(true);
   };
   const leave = () => {
     if (leaveTimer.current) window.clearTimeout(leaveTimer.current);
     leaveTimer.current = window.setTimeout(() => {
+      leaveTimer.current = null;
       setHover(false);
       setWorkOpen(false);
     }, 260);
   };
+
+  // Pointing opens the menu only on the line's side of the screen: left of the
+  // line wherever it currently rests, or touching it.
+  useEffect(() => {
+    if (narrow) return;
+    const onMove = (e: MouseEvent) => {
+      if (spineTarget.x !== null && e.clientX <= spineTarget.x + LINE_TOUCH) enter();
+      else if (leaveTimer.current === null) leave();
+    };
+    // Leaving the window closes it, unless the cursor went off the left edge.
+    const onExit = (e: MouseEvent) => {
+      if (e.clientX > 0) leave();
+    };
+    window.addEventListener("mousemove", onMove);
+    document.documentElement.addEventListener("mouseleave", onExit);
+    return () => {
+      window.removeEventListener("mousemove", onMove);
+      document.documentElement.removeEventListener("mouseleave", onExit);
+    };
+  }, [narrow]);
 
   const shape = shapeFor(pathname);
   const onWork = pathname === "/";
@@ -343,31 +365,12 @@ function Sidebar({
       {/* A tap outside closes a sidebar that was opened by tapping. */}
       {pinned && <div aria-hidden className="fixed inset-0 z-40" onClick={() => setPinned(false)} />}
 
-      {/* A generous area along the left edge: pointing anywhere near the strip
-          opens the sidebar. It stays that wide while the sidebar is open, so
-          moving between the two never closes it. */}
-      {!narrow && (
-        <div
-          aria-hidden
-          className="fixed bottom-0 left-0 z-40"
-          style={{
-            top: 96,
-            width: open ? SIDEBAR_REACH : STRIP_REACH,
-            pointerEvents: scrolled ? "auto" : "none",
-          }}
-          onMouseEnter={enter}
-          onMouseLeave={leave}
-        />
-      )}
-
       {/* The strip. When the menu folds away it slides out of the line; when
           the menu opens it slides back in. */}
       <button
         type="button"
         data-cursor-melt
         aria-label="Open the menu"
-        onMouseEnter={enter}
-        onMouseLeave={leave}
         onFocus={enter}
         onBlur={leave}
         onClick={() => setPinned((p) => !p)}
@@ -389,8 +392,6 @@ function Sidebar({
       {/* The sidebar. */}
       <nav
         aria-label="Pages"
-        onMouseEnter={enter}
-        onMouseLeave={leave}
         onFocus={enter}
         onBlur={(e) => {
           if (!e.currentTarget.contains(e.relatedTarget as Node | null)) leave();

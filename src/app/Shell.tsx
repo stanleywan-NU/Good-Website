@@ -1,0 +1,632 @@
+"use client";
+
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
+import { usePathname, useRouter } from "next/navigation";
+import { PROJECTS } from "./projects";
+import { BG_DARK, BG_LIGHT, BLACK, INK, PASTEL_YELLOW, PASTEL_YELLOW_DARK, PROGRESS_TRACK, WHITE, pastel } from "./theme";
+
+// The frame around every page: the logo (top left), the light/dark button
+// (top right), the left sidebar that shrinks into a progress strip once you
+// scroll, the custom cursor, and the fade between pages.
+
+const REVEAL_DURATION = 1550;
+const REVEAL_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
+const CURTAIN_MS = 260;
+const LOGO_SIZE = 48;
+const CURSOR_SIZE = 22;
+const CURSOR_LERP = 0.22;
+
+type Site = {
+  isDark: boolean;
+  fg: string;
+  bg: string;
+  border: string;
+  // Go to another page of the site with a fade. "/#limitus" on the Work page
+  // scrolls to that project instead of leaving.
+  go: (href: string) => void;
+};
+
+const SiteContext = createContext<Site | null>(null);
+
+export function useSite(): Site {
+  const site = useContext(SiteContext);
+  if (!site) throw new Error("useSite must be used inside <Shell>");
+  return site;
+}
+
+type Shape = "squiggle" | "bars" | "steps" | "line";
+
+function shapeFor(pathname: string): Shape {
+  if (pathname === "/") return "squiggle";
+  if (pathname === "/about") return "bars";
+  if (pathname === "/and") return "steps";
+  return "line";
+}
+
+export default function Shell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const [theme, setTheme] = useState<"light" | "dark">("light");
+  const [leaving, setLeaving] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [scrolled, setScrolled] = useState(false);
+  const [scene, setScene] = useState<string | null>(null);
+  const toggleBtnRef = useRef<HTMLButtonElement>(null);
+  const activeTransitionRef = useRef<ViewTransition | null>(null);
+
+  const isDark = theme === "dark";
+  const bg = isDark ? BG_DARK : BG_LIGHT;
+  const fg = isDark ? WHITE : INK;
+  const border = isDark ? WHITE : BLACK;
+
+  const go = useCallback(
+    (href: string) => {
+      const url = new URL(href, window.location.href);
+      if (url.pathname === window.location.pathname) {
+        window.dispatchEvent(new CustomEvent("stage-jump", { detail: url.hash.replace("#", "") }));
+        return;
+      }
+      setLeaving(true);
+      window.setTimeout(() => router.push(href), CURTAIN_MS);
+    },
+    [router],
+  );
+
+  const site = useMemo<Site>(() => ({ isDark, fg, bg, border, go }), [isDark, fg, bg, border, go]);
+
+  // The new page is in: fade the curtain back out.
+  const [seenPath, setSeenPath] = useState(pathname);
+  if (seenPath !== pathname) {
+    setSeenPath(pathname);
+    setLeaving(false);
+    setScene(null);
+  }
+
+  // How far down the page you are (0 to 1), and whether you've left the top.
+  useEffect(() => {
+    const read = () => {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      setProgress(max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0);
+      setScrolled(window.scrollY > 32);
+    };
+    read();
+    window.addEventListener("scroll", read, { passive: true });
+    window.addEventListener("resize", read);
+    const ro = new ResizeObserver(read);
+    ro.observe(document.body);
+    return () => {
+      window.removeEventListener("scroll", read);
+      window.removeEventListener("resize", read);
+      ro.disconnect();
+    };
+  }, [pathname]);
+
+  // Which project the Work page is showing right now.
+  useEffect(() => {
+    const on = (e: Event) => setScene((e as CustomEvent<string>).detail);
+    window.addEventListener("stage-scene", on);
+    return () => window.removeEventListener("stage-scene", on);
+  }, []);
+
+  function toggleTheme() {
+    // A previous reveal is skipped to its end so a new click can start at once.
+    if (activeTransitionRef.current) activeTransitionRef.current.skipTransition();
+    // The snapshot the transition takes must see the button at rest size.
+    if (toggleBtnRef.current) for (const a of toggleBtnRef.current.getAnimations()) a.cancel();
+
+    const btnRect = toggleBtnRef.current?.getBoundingClientRect();
+    const x = btnRect ? btnRect.left + btnRect.width / 2 : window.innerWidth / 2;
+    const y = btnRect ? btnRect.top + btnRect.height / 2 : 0;
+
+    const root = document.documentElement;
+    root.style.setProperty("--reveal-x", `${x}px`);
+    root.style.setProperty("--reveal-y", `${y}px`);
+    root.style.setProperty("--reveal-radius", "0px");
+
+    // Updater form so rapid clicks alternate instead of reusing a stale value.
+    const flipTheme = () => setTheme((prev) => (prev === "light" ? "dark" : "light"));
+
+    if (typeof document.startViewTransition !== "function") {
+      flipTheme();
+      return;
+    }
+
+    const maxRadius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+    const transition = document.startViewTransition(() => {
+      flushSync(flipTheme);
+    });
+    activeTransitionRef.current = transition;
+    transition.finished.finally(() => {
+      if (activeTransitionRef.current === transition) activeTransitionRef.current = null;
+      root.style.removeProperty("--reveal-x");
+      root.style.removeProperty("--reveal-y");
+      root.style.removeProperty("--reveal-radius");
+    });
+    transition.ready
+      .then(() => {
+        root.animate([{ "--reveal-radius": "0px" }, { "--reveal-radius": `${maxRadius}px` }], {
+          duration: REVEAL_DURATION,
+          easing: REVEAL_EASING,
+          pseudoElement: "::view-transition-new(root)",
+          fill: "forwards",
+        });
+      })
+      .catch(() => {});
+  }
+
+  return (
+    <SiteContext.Provider value={site}>
+      <div
+        className="relative min-h-screen"
+        style={{
+          backgroundColor: bg,
+          color: fg,
+          // A faint dot texture behind everything.
+          backgroundImage: `radial-gradient(circle, color-mix(in srgb, ${fg} 16%, transparent) 1.4px, transparent 1.6px)`,
+          backgroundSize: "34px 34px",
+          backgroundAttachment: "fixed",
+        }}
+      >
+        {children}
+
+        <button
+          type="button"
+          data-cursor-melt
+          aria-label="Home"
+          onClick={() => go("/")}
+          className="group fixed top-5 left-6 z-50 rounded-full"
+        >
+          <LogoMark isDark={isDark} />
+        </button>
+
+        <button
+          ref={toggleBtnRef}
+          type="button"
+          data-cursor-melt
+          aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+          onClick={toggleTheme}
+          className="fixed top-5 right-6 z-50 flex h-9 w-9 items-center justify-center rounded-xl border-[3px] p-0 transition-transform duration-200 hover:scale-[1.12]"
+          style={{ borderColor: border, backgroundColor: bg, color: fg }}
+        >
+          {isDark ? (
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke={fg} strokeWidth="2" strokeLinecap="round">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+            </svg>
+          ) : (
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke={fg} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+          )}
+        </button>
+
+        <Sidebar pathname={pathname} progress={progress} scrolled={scrolled} scene={scene} site={site} />
+
+        {/* The fade between pages. */}
+        <div
+          aria-hidden
+          className="pointer-events-none fixed inset-0 z-[60]"
+          style={{ backgroundColor: bg, opacity: leaving ? 1 : 0, transition: `opacity ${CURTAIN_MS}ms ease-out` }}
+        />
+
+        <Cursor color={fg} />
+      </div>
+    </SiteContext.Provider>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// The logo: an S made of three strands joined by two tight turns, tilted up
+// to the right, on the yellow circle. Its two ends stop under the ring so the
+// S grows from the outline. The yellow stops under the middle of the ring so
+// none of it shows outside. The ring's outer edge is the mark's edge (the
+// scale takes it from 44.5 units out to 50). In dark mode the ring is white
+// like every other outline, while the S stays dark on the yellow.
+function LogoMark({ isDark }: { isDark: boolean }) {
+  return (
+    <svg
+      width={LOGO_SIZE}
+      height={LOGO_SIZE}
+      viewBox="0 0 100 100"
+      // Twirls while the logo is pointed at, and unwinds after.
+      className="block transition-[rotate] duration-700 ease-[cubic-bezier(0.45,0,0.2,1)] group-hover:rotate-360 motion-reduce:transition-none"
+      aria-hidden
+    >
+      <g transform="translate(50 50) scale(1.1236) translate(-50 -50)" fill="none" strokeWidth="7" strokeLinecap="round">
+        <circle cx="50" cy="50" r="41" fill={isDark ? PASTEL_YELLOW_DARK : PASTEL_YELLOW} />
+        <g transform="rotate(-30 50 50)">
+          <path
+            d="M88.3 35.5H36A7.25 7.25 0 0 0 36 50H64A7.25 7.25 0 0 1 64 64.5H11.7"
+            stroke={isDark ? BG_DARK : INK}
+            strokeWidth="10"
+            strokeLinecap="butt"
+            strokeLinejoin="round"
+          />
+        </g>
+        <circle cx="50" cy="50" r="41" stroke={isDark ? WHITE : INK} />
+      </g>
+    </svg>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// The sidebar. Open at the top of a page; once you scroll it shrinks into a
+// thin strip on the left edge that fills as you go (a different shape on
+// each page). Pointing at the strip (or tapping it) opens the sidebar again.
+
+const STRIP_HEIGHT = "min(52vh, 420px)";
+
+// On a phone-sized screen the sidebar opens by tap instead of by pointing.
+function subscribeNarrow(onChange: () => void) {
+  const mq = window.matchMedia("(max-width: 767px)");
+  mq.addEventListener("change", onChange);
+  return () => mq.removeEventListener("change", onChange);
+}
+function readNarrow() {
+  return window.matchMedia("(max-width: 767px)").matches;
+}
+
+function Sidebar({
+  pathname,
+  progress,
+  scrolled,
+  scene,
+  site,
+}: {
+  pathname: string;
+  progress: number;
+  scrolled: boolean;
+  scene: string | null;
+  site: Site;
+}) {
+  const { fg, go, isDark } = site;
+  const [hover, setHover] = useState(false);
+  const [pinned, setPinned] = useState(false);
+  const [workOpen, setWorkOpen] = useState(false);
+  const narrow = useSyncExternalStore(subscribeNarrow, readNarrow, () => false);
+  const leaveTimer = useRef<number | null>(null);
+
+  // A new page starts with the sidebar in its resting state.
+  const [seenPath, setSeenPath] = useState(pathname);
+  if (seenPath !== pathname) {
+    setSeenPath(pathname);
+    setPinned(false);
+    setHover(false);
+    setWorkOpen(false);
+  }
+
+  // On a phone the sidebar would cover the page, so it only opens on a tap.
+  const open = narrow ? pinned : !scrolled || hover || pinned;
+
+  const enter = () => {
+    if (leaveTimer.current) window.clearTimeout(leaveTimer.current);
+    setHover(true);
+  };
+  const leave = () => {
+    if (leaveTimer.current) window.clearTimeout(leaveTimer.current);
+    leaveTimer.current = window.setTimeout(() => {
+      setHover(false);
+      setWorkOpen(false);
+    }, 260);
+  };
+
+  const shape = shapeFor(pathname);
+  const onWork = pathname === "/";
+  const pageGo = (href: string) => {
+    setPinned(false);
+    setHover(false);
+    go(href);
+  };
+
+  const rows: { n: string; label: string; href: string; current: boolean }[] = [
+    { n: "01", label: "Work", href: "/", current: onWork },
+    { n: "02", label: "About", href: "/about", current: pathname === "/about" },
+    { n: "03", label: "And?", href: "/and", current: pathname === "/and" },
+  ];
+
+  return (
+    <>
+      {/* A tap outside closes a sidebar that was opened by tapping. */}
+      {pinned && <div aria-hidden className="fixed inset-0 z-40" onClick={() => setPinned(false)} />}
+
+      {/* The strip. */}
+      <button
+        type="button"
+        data-cursor-melt
+        aria-label="Open the menu"
+        onMouseEnter={enter}
+        onMouseLeave={leave}
+        onFocus={enter}
+        onBlur={leave}
+        onClick={() => setPinned((p) => !p)}
+        className="fixed top-1/2 left-3 z-50 flex -translate-y-1/2 items-center justify-center px-2.5 py-3"
+        style={{
+          opacity: open ? 0 : 1,
+          pointerEvents: open ? "none" : "auto",
+          transition: "opacity 220ms ease-out",
+        }}
+      >
+        <ProgressShape shape={shape} progress={progress} fg={fg} />
+      </button>
+
+      {/* The sidebar. */}
+      <nav
+        aria-label="Pages"
+        onMouseEnter={enter}
+        onMouseLeave={leave}
+        onFocus={enter}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) leave();
+        }}
+        className="fixed left-6 z-50 w-[210px]"
+        style={{
+          top: "max(104px, calc(50% - 150px))",
+          // On a phone it opens over the page, so it gets its own background.
+          ...(narrow
+            ? { backgroundColor: site.bg, border: `3px solid ${site.border}`, borderRadius: 18, padding: 10, left: 16 }
+            : {}),
+          opacity: open ? 1 : 0,
+          transform: open ? "translateX(0)" : "translateX(-14px)",
+          visibility: open ? "visible" : "hidden",
+          pointerEvents: open ? "auto" : "none",
+          transition: "opacity 220ms ease-out, transform 220ms ease-out, visibility 220ms",
+        }}
+      >
+        <ul className="m-0 flex list-none flex-col p-0">
+          {rows.map((row) => (
+            <li
+              key={row.label}
+              onMouseEnter={row.label === "Work" ? () => setWorkOpen(true) : undefined}
+              onMouseLeave={row.label === "Work" ? () => setWorkOpen(false) : undefined}
+            >
+              <a
+                href={row.href}
+                data-cursor-melt
+                aria-current={row.current ? "page" : undefined}
+                onClick={(e) => {
+                  if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                  e.preventDefault();
+                  if (row.label === "Work" && narrow && !workOpen && !row.current) {
+                    setWorkOpen(true);
+                    return;
+                  }
+                  pageGo(row.href);
+                }}
+                className="group flex items-baseline gap-3 rounded-lg px-2 py-2.5 text-[15px] font-semibold tracking-[0.12em] uppercase opacity-70 transition-opacity hover:opacity-100 aria-[current=page]:opacity-100"
+              >
+                <span className="text-[11px] font-medium tracking-[0.1em] opacity-60">{row.n}</span>
+                <span className="underline-offset-[6px] group-aria-[current=page]:underline group-aria-[current=page]:decoration-2">
+                  {row.label}
+                </span>
+              </a>
+              {row.label === "Work" && (
+                <ul
+                  className="m-0 flex list-none flex-col overflow-hidden p-0 pl-[34px]"
+                  style={{
+                    maxHeight: workOpen ? 220 : 0,
+                    opacity: workOpen ? 1 : 0,
+                    transition: "max-height 260ms ease-out, opacity 200ms ease-out",
+                  }}
+                >
+                  {PROJECTS.map((p) => (
+                    <li key={p.slug}>
+                      <a
+                        href={`/#${p.slug}`}
+                        data-cursor-melt
+                        tabIndex={workOpen ? 0 : -1}
+                        onClick={(e) => {
+                          if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                          e.preventDefault();
+                          pageGo(`/#${p.slug}`);
+                        }}
+                        className="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-[13px] font-medium opacity-65 transition-opacity hover:opacity-100"
+                        style={{ opacity: onWork && scene === p.slug ? 1 : undefined, fontWeight: onWork && scene === p.slug ? 700 : undefined }}
+                      >
+                        <span
+                          aria-hidden
+                          className="h-2.5 w-2.5 shrink-0 rounded-full border"
+                          style={{ backgroundColor: pastel(p.color, isDark), borderColor: fg }}
+                        />
+                        {p.title}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          ))}
+          <li>
+            <a
+              href="/resume.pdf"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-cursor-melt
+              className="group flex items-baseline gap-3 rounded-lg px-2 py-2.5 text-[15px] font-semibold tracking-[0.12em] uppercase opacity-70 transition-opacity hover:opacity-100"
+            >
+              <span className="text-[11px] font-medium tracking-[0.1em] opacity-60">04</span>
+              <span>Resume ↗</span>
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// The strip's shapes. Each is drawn in a 28 x 400 box and fills in as you
+// scroll: a cursive line that draws itself (Work), music bars (About),
+// footsteps (And?), and a plain line everywhere else.
+
+// A looping, cursive-looking line running down the box.
+const SQUIGGLE = (() => {
+  const loops = 6;
+  const pts: string[] = [];
+  for (let i = 0; i <= 420; i++) {
+    const th = (i / 420) * Math.PI * 2 * loops;
+    const x = 14 + 9.5 * Math.sin(th);
+    const y = 40 + (th / (Math.PI * 2 * loops)) * 350 - 18 * Math.cos(th);
+    pts.push(`${i === 0 ? "M" : "L"}${x.toFixed(1)} ${y.toFixed(1)}`);
+  }
+  return pts.join("");
+})();
+
+const PEAKS = [8, 14, 11, 18, 24, 16, 11, 9, 12, 20, 26, 32, 27, 21, 14, 10, 13, 8];
+const BAR_COUNT = 22;
+const STEP_COUNT = 11;
+
+function ProgressShape({ shape, progress, fg }: { shape: Shape; progress: number; fg: string }) {
+  const p = Math.min(1, Math.max(0, progress));
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 28 400"
+      fill="none"
+      style={{ height: STRIP_HEIGHT, width: "auto", aspectRatio: "28 / 400" }}
+    >
+      {shape === "squiggle" && (
+        <>
+          <path d={SQUIGGLE} stroke={PROGRESS_TRACK} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" opacity="0.55" />
+          <path
+            d={SQUIGGLE}
+            pathLength={1}
+            stroke={fg}
+            strokeWidth="2.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeDasharray="1 1"
+            strokeDashoffset={1 - p}
+            style={{ transition: "stroke-dashoffset 120ms linear" }}
+          />
+        </>
+      )}
+      {shape === "bars" &&
+        Array.from({ length: BAR_COUNT }).map((_, i) => {
+          const w = 5 + PEAKS[i % PEAKS.length] * 0.62;
+          const active = i < Math.round(p * BAR_COUNT);
+          return (
+            <rect
+              key={i}
+              x={2}
+              y={8 + i * 17.5}
+              width={w}
+              height={5.5}
+              rx={2.75}
+              fill={active ? fg : PROGRESS_TRACK}
+              opacity={active ? 1 : 0.55}
+              style={{ transition: "fill 150ms, opacity 150ms" }}
+            />
+          );
+        })}
+      {shape === "steps" &&
+        Array.from({ length: STEP_COUNT }).map((_, i) => {
+          const left = i % 2 === 0;
+          const active = i < Math.round(p * STEP_COUNT);
+          return (
+            <g
+              key={i}
+              transform={`translate(${left ? 8.5 : 19.5} ${24 + i * 34}) rotate(${left ? -10 : 10}) scale(1.35)`}
+              fill={active ? fg : PROGRESS_TRACK}
+              opacity={active ? 1 : 0.5}
+              style={{ transition: "fill 150ms, opacity 150ms" }}
+            >
+              <ellipse cx="0" cy="0" rx="3.6" ry="6" />
+              <ellipse cx="0" cy="11" rx="2.7" ry="3.2" />
+            </g>
+          );
+        })}
+      {shape === "line" && (
+        <>
+          <line x1="14" y1="10" x2="14" y2="390" stroke={PROGRESS_TRACK} strokeWidth="3" strokeLinecap="round" opacity="0.55" />
+          <line
+            x1="14"
+            y1="10"
+            x2="14"
+            y2={10 + 380 * p}
+            stroke={fg}
+            strokeWidth="3"
+            strokeLinecap="round"
+            style={{ transition: "all 120ms linear" }}
+          />
+        </>
+      )}
+    </svg>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// The custom cursor: a small square that trails the pointer and grows over
+// anything marked data-cursor-melt (and links and buttons), shrinking while
+// pressed. It stays hidden until the pointer is first seen, so touch screens
+// never show it.
+function Cursor({ color }: { color: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const target = { x: -100, y: -100 };
+    const pos = { x: -100, y: -100 };
+    let seen = false;
+    let outside = false;
+    let down = false;
+    let over = false;
+    let scale = 1;
+    let opacity = 0;
+    let raf = 0;
+
+    const move = (e: MouseEvent) => {
+      target.x = e.clientX;
+      target.y = e.clientY;
+      if (!seen) {
+        seen = true;
+        pos.x = target.x;
+        pos.y = target.y;
+      }
+      outside = false;
+      const t = e.target instanceof Element ? e.target.closest("[data-cursor-melt], a, button") : null;
+      over = !!t;
+    };
+    const onDown = () => (down = true);
+    const onUp = () => (down = false);
+    const onLeave = () => (outside = true);
+    const onEnter = () => (outside = false);
+
+    const loop = () => {
+      pos.x += (target.x - pos.x) * CURSOR_LERP;
+      pos.y += (target.y - pos.y) * CURSOR_LERP;
+      const base = over ? 1.4 : 1;
+      const goal = down ? base * 0.5 : base;
+      scale += (goal - scale) * (goal < scale ? 0.3 : 0.18);
+      opacity += ((seen && !outside ? 1 : 0) - opacity) * 0.15;
+      el.style.transform = `translate(${pos.x}px, ${pos.y}px) translate(-50%, -50%) scale(${scale})`;
+      el.style.opacity = String(opacity);
+      raf = requestAnimationFrame(loop);
+    };
+
+    window.addEventListener("mousemove", move);
+    window.addEventListener("mousedown", onDown);
+    window.addEventListener("mouseup", onUp);
+    document.addEventListener("mouseleave", onLeave);
+    document.addEventListener("mouseenter", onEnter);
+    raf = requestAnimationFrame(loop);
+    return () => {
+      window.removeEventListener("mousemove", move);
+      window.removeEventListener("mousedown", onDown);
+      window.removeEventListener("mouseup", onUp);
+      document.removeEventListener("mouseleave", onLeave);
+      document.removeEventListener("mouseenter", onEnter);
+      cancelAnimationFrame(raf);
+    };
+  }, []);
+
+  return (
+    <div
+      ref={ref}
+      aria-hidden
+      className="pointer-events-none fixed top-0 left-0 z-[9999] rounded-lg"
+      style={{ width: CURSOR_SIZE, height: CURSOR_SIZE, backgroundColor: color, opacity: 0, willChange: "transform" }}
+    />
+  );
+}

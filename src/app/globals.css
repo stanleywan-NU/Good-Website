@@ -163,3 +163,73 @@ body {
   inherits: true;
   initial-value: 0;
 }
+
+
+/* The window's own scrollbar is never shown; the sidebar's progress strip
+   says how far down you are. */
+html {
+  scrollbar-width: none;
+}
+html::-webkit-scrollbar {
+  display: none;
+}
+
+/* A page's first fade-in on load. */
+@keyframes page-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.page-fade-in {
+  animation: page-fade-in 600ms ease-out both;
+}
+
+/* The yellow circle grows in when a page with one first appears. */
+@keyframes circle-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.circle-in {
+  animation: circle-in 1100ms cubic-bezier(0.22, 1, 0.36, 1) 150ms both;
+}
+
+/* The little line above "Scroll" slides down and fades, over and over. */
+@keyframes scroll-hint {
+  0% {
+    transform: scaleY(0);
+    transform-origin: top;
+  }
+  50% {
+    transform: scaleY(1);
+    transform-origin: top;
+  }
+  51% {
+    transform: scaleY(1);
+    transform-origin: bottom;
+  }
+  100% {
+    transform: scaleY(0);
+    transform-origin: bottom;
+  }
+}
+.scroll-hint {
+  animation: scroll-hint 1800ms ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .scroll-hint,
+  .circle-in,
+  .page-fade-in {
+    animation: none;
+  }
+}

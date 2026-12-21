@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { spineTarget } from "./spineLayout";
+import { MENU_LINE_X, spineTarget, STRIP_LINE_X } from "./spineLayout";
 
 // The page background, and the layer the menu's line lives in: a fill in the
 // current backdrop color (it eases from one project's color to the next), a
@@ -9,11 +9,12 @@ import { spineTarget } from "./spineLayout";
 // line itself drawn among the dots.
 //
 // The dots hang from the line like a curtain. When the line slides out to the
-// menu the whole field moves right with it, evenly, and a ripple (the dots
-// squeezing together and letting go) crosses the screen from left to right.
-// When the line slides back to the strip the curtain is drawn back and the
-// ripple comes the other way. The line is straight and solid, and nothing is
-// ever drawn to the left of it, even when the cursor pushes the dots.
+// menu, or back to the strip, the whole field moves with it, evenly. The line
+// picks up speed and stops dead, and that stop is what makes the ripple: the
+// dots still have their momentum, so a jolt (they squeeze together and let go)
+// runs out from the line across the screen. The line is straight and solid,
+// and nothing is ever drawn to the left of it, even when the cursor pushes the
+// dots.
 
 const GRID_SPACING = 28;
 const DOT_RADIUS = 1.5;
@@ -29,9 +30,12 @@ const COLOR_RATE = 8;
 // The line.
 const LINE_WIDTH = 2.6;
 const OVERSHOOT = 6; // it runs this far past the top and bottom so it fills the whole height
-// Kept gentle: a dot grid that moves close to half a space per frame appears
-// to flicker instead of slide.
-const SLIDE_MS = 850;
+// Short enough to arrive with a thud, but not so fast that the dot grid moves
+// close to half a space per frame, which looks like flicker instead of motion.
+const SLIDE_MS = 600;
+// The distance between the two places the line rests, for scaling the jolt: a
+// shorter trip arrives slower, so it hits softer.
+const FULL_TRIP = MENU_LINE_X - STRIP_LINE_X;
 const GROW_DELAY = 200;
 const GROW_MS = 1100;
 
@@ -40,14 +44,18 @@ const GROW_MS = 1100;
 const FIRST_GAP = GRID_SPACING / 2;
 const EDGE = 4;
 
-// The ripple: one band of displacement that travels across the screen. Dots
-// squeeze together at its front and spread back out behind it.
-const RIPPLE_SPEED = 1100; // px per second
-const RIPPLE_SHIFT = 32; // px a dot moves at the middle of the band
-const RIPPLE_WIDTH = 90; // px
+// The ripple: the jolt from the line stopping. Each dot swings on the way the
+// line was going, springs back and settles, a little later the further it is
+// from the line.
+const RIPPLE_SPEED = 1100; // px per second the jolt travels
+const RIPPLE_SHIFT = 28; // px of the first swing
+const RIPPLE_PERIOD = 0.4; // seconds for one swing out and back
+const RIPPLE_DECAY = 0.28; // seconds for the swinging to die down
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 const easeInOut = (t: number) => -(Math.cos(Math.PI * t) - 1) / 2;
+// Starts gently and is at full speed when it gets there.
+const easeIn = (t: number) => 1 - Math.cos((t * Math.PI) / 2);
 
 function hexToRgb(hex: string): [number, number, number] {
   const h = hex.replace("#", "");
@@ -97,7 +105,7 @@ export default function Background({ color, fg, isDark }: { color: string; fg: s
     let slideTo = 0;
     let slideStart = 0;
     let lineBorn = 0;
-    let ripples: { born: number; from: number; dir: 1 | -1 }[] = [];
+    let ripples: { born: number; push: number }[] = [];
     // Where the first column sits when there's no line (a phone).
     let plainStartX = 0;
 
@@ -165,23 +173,25 @@ export default function Background({ color, fg, isDark }: { color: string; fg: s
         lineBorn = now;
       } else {
         if (want !== slideTo) {
-          ripples.push({ born: now, from: lineX, dir: want > slideTo ? 1 : -1 });
           slideFrom = lineX;
           slideTo = want;
           slideStart = now;
         }
-        if (slideStart) lineX = slideFrom + (slideTo - slideFrom) * easeInOut(clamp01((now - slideStart) / SLIDE_MS));
+        if (slideStart) {
+          const progress = clamp01((now - slideStart) / SLIDE_MS);
+          lineX = slideFrom + (slideTo - slideFrom) * easeIn(progress);
+          if (progress === 1) {
+            // It has just stopped: this is the slam.
+            const trip = slideTo - slideFrom;
+            ripples.push({ born: slideStart + SLIDE_MS, push: Math.sign(trip) * Math.min(1, Math.abs(trip) / FULL_TRIP) });
+            slideStart = 0;
+          }
+        }
       }
 
-      // Where each ripple's middle is now. It starts just off the side it
-      // comes from (behind the line, or past the right edge) and is dropped
-      // once it has left the other side.
-      const margin = RIPPLE_WIDTH * 2.5;
-      const waves = ripples.map((r) => {
-        const travelled = ((now - r.born) / 1000) * RIPPLE_SPEED;
-        return { ...r, at: r.dir > 0 ? r.from - margin + travelled : width + margin - travelled };
-      });
-      ripples = lineX === null ? [] : ripples.filter((r, i) => (r.dir > 0 ? waves[i].at < width + margin : waves[i].at > -margin));
+      // A ripple is dropped once it has crossed the screen and settled.
+      const lasts = width / RIPPLE_SPEED + RIPPLE_DECAY * 6;
+      ripples = lineX === null ? [] : ripples.filter((r) => (now - r.born) / 1000 < lasts);
       const origin = lineX === null ? plainStartX : lineX + FIRST_GAP;
 
       // --- the dots ----------------------------------------------------------
@@ -200,7 +210,12 @@ export default function Background({ color, fg, isDark }: { color: string; fg: s
         const ty = dot.baseY;
         let shift = 0;
         if (lineX !== null) {
-          for (const wave of waves) shift += wave.dir * RIPPLE_SHIFT * Math.exp(-(((home - wave.at) / RIPPLE_WIDTH) ** 2));
+          const delay = Math.max(0, home - lineX) / RIPPLE_SPEED;
+          for (const ripple of ripples) {
+            const since = (now - ripple.born) / 1000 - delay;
+            if (since <= 0) continue;
+            shift += ripple.push * RIPPLE_SHIFT * Math.sin((since / RIPPLE_PERIOD) * Math.PI * 2) * Math.exp(-since / RIPPLE_DECAY);
+          }
         }
         const tx = home + shift;
         // The cursor pushes the dots away from where they are now.

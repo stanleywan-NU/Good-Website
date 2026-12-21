@@ -265,7 +265,14 @@ function LogoMark({ isDark }: { isDark: boolean }) {
 // thin strip on the left edge that fills as you go (a different shape on
 // each page). Pointing at the strip (or tapping it) opens the sidebar again.
 
-const STRIP_HEIGHT = "min(52vh, 420px)";
+// Tall enough to be the main thing on the left edge; a phone gets a slimmer one.
+const STRIP_HEIGHT = "min(68vh, 680px)";
+const STRIP_HEIGHT_NARROW = "min(40vh, 340px)";
+// The border line that separates the strip from the rest of the page.
+const STRIP_LINE_X = 100;
+// How far from the left edge you can be and still open the sidebar.
+const STRIP_REACH = 150;
+const SIDEBAR_REACH = 262;
 
 // On a phone-sized screen the sidebar opens by tap instead of by pointing.
 function subscribeNarrow(onChange: () => void) {
@@ -308,6 +315,8 @@ function Sidebar({
 
   // On a phone the sidebar would cover the page, so it only opens on a tap.
   const open = narrow ? pinned : !scrolled || hover || pinned;
+  // The strip (and its border line) shows once you've scrolled and the sidebar is away.
+  const stripShown = scrolled && !open;
 
   const enter = () => {
     if (leaveTimer.current) window.clearTimeout(leaveTimer.current);
@@ -340,6 +349,45 @@ function Sidebar({
       {/* A tap outside closes a sidebar that was opened by tapping. */}
       {pinned && <div aria-hidden className="fixed inset-0 z-40" onClick={() => setPinned(false)} />}
 
+      {/* A generous area along the left edge: pointing anywhere near the strip
+          opens the sidebar. It stays that wide while the sidebar is open, so
+          moving between the two never closes it. */}
+      {!narrow && (
+        <div
+          aria-hidden
+          className="fixed bottom-0 left-0 z-40"
+          style={{
+            top: 96,
+            width: open ? SIDEBAR_REACH : STRIP_REACH,
+            pointerEvents: scrolled ? "auto" : "none",
+          }}
+          onMouseEnter={enter}
+          onMouseLeave={leave}
+        />
+      )}
+
+      {/* The line that separates the strip from the page. It grows out from the
+          middle, up and down, until it nearly reaches the top and bottom. */}
+      {!narrow && (
+        <div
+          aria-hidden
+          className="pointer-events-none fixed z-40"
+          style={{
+            left: STRIP_LINE_X,
+            top: 28,
+            bottom: 28,
+            width: 2,
+            borderRadius: 1,
+            backgroundColor: `color-mix(in srgb, ${fg} 55%, transparent)`,
+            transformOrigin: "50% 50%",
+            transform: stripShown ? "scaleY(1)" : "scaleY(0)",
+            transition: stripShown
+              ? "transform 900ms cubic-bezier(0.65, 0, 0.35, 1) 150ms"
+              : "transform 350ms cubic-bezier(0.65, 0, 0.35, 1)",
+          }}
+        />
+      )}
+
       {/* The strip. */}
       <button
         type="button"
@@ -350,14 +398,16 @@ function Sidebar({
         onFocus={enter}
         onBlur={leave}
         onClick={() => setPinned((p) => !p)}
-        className="fixed top-1/2 left-3 z-50 flex -translate-y-1/2 items-center justify-center px-2.5 py-3"
+        className="fixed top-1/2 z-50 flex -translate-y-1/2 items-center justify-center"
         style={{
+          left: 8,
+          padding: narrow ? "10px 8px" : "16px 0",
           opacity: open ? 0 : 1,
           pointerEvents: open ? "none" : "auto",
           transition: "opacity 220ms ease-out",
         }}
       >
-        <ProgressShape shape={shape} progress={progress} fg={fg} />
+        <ProgressShape shape={shape} progress={progress} fg={fg} narrow={narrow} />
       </button>
 
       {/* The sidebar. */}
@@ -465,100 +515,148 @@ function Sidebar({
 }
 
 // ---------------------------------------------------------------------------
-// The strip's shapes. Each is drawn in a 28 x 400 box and fills in as you
-// scroll: a cursive line that draws itself (Work), music bars (About),
-// footsteps (And?), and a plain line everywhere else.
+// The strip's shapes. Each is drawn in a 48 x 400 box and fills in as you go:
+// a cursive line that draws itself (Work), music bars (About), footsteps
+// (And?), and a plain line everywhere else.
 
-// A looping, cursive-looking line running down the box.
-const SQUIGGLE = (() => {
-  const loops = 6;
-  const pts: string[] = [];
-  for (let i = 0; i <= 420; i++) {
-    const th = (i / 420) * Math.PI * 2 * loops;
-    const x = 14 + 9.5 * Math.sin(th);
-    const y = 40 + (th / (Math.PI * 2 * loops)) * 350 - 18 * Math.cos(th);
-    pts.push(`${i === 0 ? "M" : "L"}${x.toFixed(1)} ${y.toFixed(1)}`);
+// The progress a page reports moves in steps (one per scene). This eases a
+// number toward it every frame, so everything drawn from it glides instead of
+// jumping, and `energy` says how fast it's moving right now (0 = at rest).
+function useSmoothed(target: number) {
+  const cur = useRef(target);
+  const [state, setState] = useState({ p: target, energy: 0, t: 0 });
+  useEffect(() => {
+    let raf = 0;
+    let last = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      const diff = target - cur.current;
+      cur.current += diff * (1 - Math.exp(-dt * 4.2));
+      if (Math.abs(target - cur.current) < 0.0004) {
+        cur.current = target;
+        setState({ p: target, energy: 0, t: now / 1000 });
+        return;
+      }
+      setState({ p: cur.current, energy: Math.min(1, Math.abs(diff) * 7), t: now / 1000 });
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target]);
+  return state;
+}
+
+// One loop of a cursive "eeee" line, repeated down the strip: every loop is
+// the same loop, so it reads as one pen scribbling the same fun squiggle.
+const SQUIGGLE_LOOPS = 9;
+const SQUIGGLE_POINTS = (() => {
+  const pts: { x: number; y: number }[] = [];
+  const per = 60; // points per loop
+  const top = 34;
+  const pitch = 36; // how far down each loop travels
+  for (let i = 0; i <= SQUIGGLE_LOOPS * per; i++) {
+    // Start at the loop's rightmost point so the first loop is a whole loop.
+    const th = Math.PI / 2 + (i / per) * Math.PI * 2;
+    pts.push({
+      x: 24 + 15 * Math.sin(th) + 1.5 * Math.cos(th),
+      y: top + ((i / per) * pitch) - 17 * Math.cos(th),
+    });
   }
-  return pts.join("");
+  return pts;
 })();
+const SQUIGGLE = SQUIGGLE_POINTS.map((q, i) => `${i === 0 ? "M" : "L"}${q.x.toFixed(1)} ${q.y.toFixed(1)}`).join("");
 
-const PEAKS = [8, 14, 11, 18, 24, 16, 11, 9, 12, 20, 26, 32, 27, 21, 14, 10, 13, 8];
-const BAR_COUNT = 22;
-const STEP_COUNT = 11;
+function squigglePoint(p: number) {
+  const f = p * (SQUIGGLE_POINTS.length - 1);
+  const i = Math.min(SQUIGGLE_POINTS.length - 2, Math.max(0, Math.floor(f)));
+  const k = f - i;
+  const a = SQUIGGLE_POINTS[i];
+  const b = SQUIGGLE_POINTS[i + 1];
+  return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k };
+}
 
-function ProgressShape({ shape, progress, fg }: { shape: Shape; progress: number; fg: string }) {
-  const p = Math.min(1, Math.max(0, progress));
+const PEAKS = [10, 16, 13, 20, 26, 18, 13, 11, 14, 22, 28, 34, 29, 23, 16, 12, 15, 10];
+const BAR_COUNT = 24;
+const STEP_COUNT = 12;
+
+const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
+
+function ProgressShape({ shape, progress, fg, narrow }: { shape: Shape; progress: number; fg: string; narrow: boolean }) {
+  const { p, energy, t } = useSmoothed(clamp01(progress));
+  const head = squigglePoint(p);
   return (
     <svg
       aria-hidden
-      viewBox="0 0 28 400"
+      viewBox="0 0 48 400"
       fill="none"
-      style={{ height: STRIP_HEIGHT, width: "auto", aspectRatio: "28 / 400" }}
+      style={{ height: narrow ? STRIP_HEIGHT_NARROW : STRIP_HEIGHT, width: "auto", aspectRatio: "48 / 400", overflow: "visible" }}
     >
       {shape === "squiggle" && (
         <>
-          <path d={SQUIGGLE} stroke={PROGRESS_TRACK} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" opacity="0.55" />
+          <path d={SQUIGGLE} stroke={PROGRESS_TRACK} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" opacity="0.5" />
           <path
             d={SQUIGGLE}
             pathLength={1}
             stroke={fg}
-            strokeWidth="2.6"
+            strokeWidth="3"
             strokeLinecap="round"
             strokeLinejoin="round"
             strokeDasharray="1 1"
             strokeDashoffset={1 - p}
-            style={{ transition: "stroke-dashoffset 700ms cubic-bezier(0.22, 1, 0.36, 1)" }}
           />
+          {/* The pen. */}
+          <circle cx={head.x} cy={head.y} r={4.6} fill={fg} opacity={p > 0.002 ? 1 : 0} />
         </>
       )}
       {shape === "bars" &&
         Array.from({ length: BAR_COUNT }).map((_, i) => {
-          const w = 5 + PEAKS[i % PEAKS.length] * 0.62;
-          const active = i < Math.round(p * BAR_COUNT);
+          const base = 8 + PEAKS[i % PEAKS.length] * 1.05; // up to ~44
+          const pos = p * BAR_COUNT;
+          const level = clamp01(pos - i); // how much of this bar has filled
+          // The bars near the head swell and dance while you move.
+          const near = Math.exp(-(((i + 0.5 - pos) / 2.1) ** 2));
+          const dance = near * energy * (2.5 + 2.5 * Math.sin(t * 14 + i * 1.7));
+          const w = Math.max(5, Math.min(46, base + near * 3 + dance));
+          const y = 6 + i * 16.3;
           return (
-            <rect
-              key={i}
-              x={2}
-              y={8 + i * 17.5}
-              width={w}
-              height={5.5}
-              rx={2.75}
-              fill={active ? fg : PROGRESS_TRACK}
-              opacity={active ? 1 : 0.55}
-              style={{ transition: "fill 150ms, opacity 150ms" }}
-            />
+            <g key={i}>
+              <rect x={1} y={y} width={w} height={7} rx={3.5} fill={PROGRESS_TRACK} opacity={0.45} />
+              <rect x={1} y={y} width={Math.max(0, w * level)} height={7} rx={3.5} fill={fg} />
+            </g>
           );
         })}
       {shape === "steps" &&
         Array.from({ length: STEP_COUNT }).map((_, i) => {
           const left = i % 2 === 0;
-          const active = i < Math.round(p * STEP_COUNT);
+          const level = clamp01(p * STEP_COUNT - i + 0.35);
+          // A foot pointing down the page: heel on top, ball and toes below.
+          const foot = (
+            <>
+              <ellipse cx="0" cy="-8.6" rx="2.9" ry="3.3" />
+              <ellipse cx="0.3" cy="-0.2" rx="4.1" ry="5.6" />
+              <circle cx="-2.7" cy="9" r="1.35" />
+              <circle cx="0" cy="10" r="1.5" />
+              <circle cx="2.7" cy="9" r="1.35" />
+            </>
+          );
+          const tf = `translate(${left ? 13 : 35} ${24 + i * 31.5}) rotate(${left ? 7 : -7}) scale(1.3)`;
           return (
-            <g
-              key={i}
-              transform={`translate(${left ? 8.5 : 19.5} ${24 + i * 34}) rotate(${left ? -10 : 10}) scale(1.35)`}
-              fill={active ? fg : PROGRESS_TRACK}
-              opacity={active ? 1 : 0.5}
-              style={{ transition: "fill 150ms, opacity 150ms" }}
-            >
-              <ellipse cx="0" cy="0" rx="3.6" ry="6" />
-              <ellipse cx="0" cy="11" rx="2.7" ry="3.2" />
+            <g key={i}>
+              <g transform={tf} fill={PROGRESS_TRACK} opacity={0.45}>
+                {foot}
+              </g>
+              <g transform={tf} fill={fg} opacity={level}>
+                {foot}
+              </g>
             </g>
           );
         })}
       {shape === "line" && (
         <>
-          <line x1="14" y1="10" x2="14" y2="390" stroke={PROGRESS_TRACK} strokeWidth="3" strokeLinecap="round" opacity="0.55" />
-          <line
-            x1="14"
-            y1="10"
-            x2="14"
-            y2={10 + 380 * p}
-            stroke={fg}
-            strokeWidth="3"
-            strokeLinecap="round"
-            style={{ transition: "all 500ms cubic-bezier(0.22, 1, 0.36, 1)" }}
-          />
+          <line x1="24" y1="10" x2="24" y2="390" stroke={PROGRESS_TRACK} strokeWidth="4" strokeLinecap="round" opacity="0.5" />
+          <line x1="24" y1="10" x2="24" y2={10 + 380 * p} stroke={fg} strokeWidth="4" strokeLinecap="round" />
+          <circle cx="24" cy={10 + 380 * p} r="6" fill={fg} />
         </>
       )}
     </svg>

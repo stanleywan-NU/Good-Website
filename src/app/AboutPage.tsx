@@ -3,7 +3,7 @@
 import ScrollStage, { type StageScene } from "./ScrollStage";
 import { ABOUT_SECTIONS } from "./content";
 import { useSite } from "./Shell";
-import { PASTEL_YELLOW, PASTEL_YELLOW_DARK } from "./theme";
+import { ACCENT_BLUE, ACCENT_BLUE_DARK } from "./theme";
 
 const HI_LINKS: { label: string; href: string; external: boolean }[] = [
   { label: "Email", href: "mailto:stanleywan2029@u.northwestern.edu", external: false },
@@ -24,7 +24,7 @@ export default function AboutPage() {
           <div
             aria-hidden
             className="circle-in absolute -top-[30%] -right-[8%] aspect-square w-[clamp(240px,40vw,520px)] rounded-full"
-            style={{ backgroundColor: isDark ? PASTEL_YELLOW_DARK : PASTEL_YELLOW }}
+            style={{ backgroundColor: isDark ? ACCENT_BLUE_DARK : ACCENT_BLUE }}
           />
           <h1 className="relative m-0 max-w-[900px] text-[clamp(40px,6.6vw,92px)] leading-[1.02] font-bold tracking-tight">
             I&apos;m Stanley. I observe problems closely and design solutions that last.

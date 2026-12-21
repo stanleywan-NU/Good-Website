@@ -15,7 +15,7 @@ export const PROGRESS_TRACK = "#a39c8e";
 // the fill doesn't look washed out against the dark page.
 const PASTELS: Record<PastelName, { light: string; dark: string }> = {
   red: { light: "#e57373", dark: "#c14f4f" },
-  blue: { light: "#a8d8ea", dark: "#5aa9c9" },
+  pink: { light: "#f4bcd3", dark: "#b9628a" },
   green: { light: "#a8e0b8", dark: "#5fa878" },
   orange: { light: "#ffcfa0", dark: "#d99a4e" },
   periwinkle: { light: "#b7b0e8", dark: "#5546b9" },
@@ -25,6 +25,6 @@ export function pastel(name: PastelName, isDark: boolean) {
   return isDark ? PASTELS[name].dark : PASTELS[name].light;
 }
 
-// The yellow circle that runs through the site (the logo, the name scene).
-export const PASTEL_YELLOW = "#f5e6a3";
-export const PASTEL_YELLOW_DARK = "#cbab48";
+// The baby blue circle that runs through the site (the logo, the name scene).
+export const ACCENT_BLUE = "#bddff5";
+export const ACCENT_BLUE_DARK = "#5f9cc4";

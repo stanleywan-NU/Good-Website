@@ -2,7 +2,7 @@
 // project lives at (e.g. /limitus).
 export const SITE_NAME = "Stanley Wan";
 
-export type PastelName = "red" | "blue" | "green" | "orange" | "periwinkle";
+export type PastelName = "red" | "pink" | "green" | "orange" | "periwinkle";
 
 export const PROJECTS: {
   slug: string;
@@ -25,7 +25,7 @@ export const PROJECTS: {
     slug: "borderx-lab",
     title: "BorderX Lab",
     kind: "Internship · 2026",
-    color: "blue",
+    color: "pink",
     logo: { light: "/borderx-logo-black.png", dark: "/borderx-logo-white.png" },
     blurb: "New content strategies for social media and GEO. TikTok views up 10x, BeyondStyle daily users up 3x.",
   },

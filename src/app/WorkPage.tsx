@@ -4,7 +4,7 @@ import Image from "next/image";
 import ScrollStage, { type StageScene } from "./ScrollStage";
 import { useSite } from "./Shell";
 import { PROJECTS } from "./projects";
-import { PASTEL_YELLOW, PASTEL_YELLOW_DARK, pastel } from "./theme";
+import { ACCENT_BLUE, ACCENT_BLUE_DARK, pastel } from "./theme";
 
 // The Work page: your name, then one scene per project.
 export default function WorkPage() {
@@ -18,7 +18,7 @@ export default function WorkPage() {
           <div
             aria-hidden
             className="circle-in absolute -top-[18%] -right-[4%] aspect-square w-[clamp(260px,44vw,560px)] rounded-full"
-            style={{ backgroundColor: isDark ? PASTEL_YELLOW_DARK : PASTEL_YELLOW }}
+            style={{ backgroundColor: isDark ? ACCENT_BLUE_DARK : ACCENT_BLUE }}
           />
           <div className="relative flex flex-col gap-2">
             <p className="m-0 text-[clamp(26px,3.6vw,46px)] font-bold tracking-tight">Hi, my name is</p>

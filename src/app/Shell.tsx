@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import Background from "./Background";
 import { MENU_LINE_X, spineTarget, STRIP_LINE_X } from "./spineLayout";
 import { PROJECTS } from "./projects";
-import { BG_DARK, BG_LIGHT, BLACK, INK, PASTEL_YELLOW, PASTEL_YELLOW_DARK, PROGRESS_TRACK, WHITE, pastel } from "./theme";
+import { BG_DARK, BG_LIGHT, BLACK, INK, ACCENT_BLUE, ACCENT_BLUE_DARK, PROGRESS_TRACK, WHITE, pastel } from "./theme";
 
 // The frame around every page: the logo (top left), the light/dark button
 // (top right), the left sidebar that shrinks into a progress strip once you
@@ -227,36 +227,21 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   );
 }
 
-// ---------------------------------------------------------------------------
-// The logo: an S made of three strands joined by two tight turns, tilted up
-// to the right, on the yellow circle. Its two ends stop under the ring so the
-// S grows from the outline. The yellow stops under the middle of the ring so
-// none of it shows outside. The ring's outer edge is the mark's edge (the
-// scale takes it from 44.5 units out to 50). In dark mode the ring is white
-// like every other outline, while the S stays dark on the yellow.
+// The logo: an S written in one pen stroke, like the progress squiggle, over a
+// small baby blue circle. Pointing at it writes the S again.
 function LogoMark({ isDark }: { isDark: boolean }) {
   return (
-    <svg
-      width={LOGO_SIZE}
-      height={LOGO_SIZE}
-      viewBox="0 0 100 100"
-      // Twirls while the logo is pointed at, and unwinds after.
-      className="block transition-[rotate] duration-700 ease-[cubic-bezier(0.45,0,0.2,1)] group-hover:rotate-360 motion-reduce:transition-none"
-      aria-hidden
-    >
-      <g transform="translate(50 50) scale(1.1236) translate(-50 -50)" fill="none" strokeWidth="7" strokeLinecap="round">
-        <circle cx="50" cy="50" r="41" fill={isDark ? PASTEL_YELLOW_DARK : PASTEL_YELLOW} />
-        <g transform="rotate(-30 50 50)">
-          <path
-            d="M88.3 35.5H36A7.25 7.25 0 0 0 36 50H64A7.25 7.25 0 0 1 64 64.5H11.7"
-            stroke={isDark ? BG_DARK : INK}
-            strokeWidth="10"
-            strokeLinecap="butt"
-            strokeLinejoin="round"
-          />
-        </g>
-        <circle cx="50" cy="50" r="41" stroke={isDark ? WHITE : INK} />
-      </g>
+    <svg width={LOGO_SIZE} height={LOGO_SIZE} viewBox="9 9 32 32" fill="none" className="block" aria-hidden>
+      <circle cx="28" cy="22" r="11" fill={isDark ? ACCENT_BLUE_DARK : ACCENT_BLUE} />
+      <path
+        className="logo-stroke"
+        d="M31 14C26 9 16 12 17 19C18 25 31 24 31 31C31 39 18 41 13 35C10 31 14 27 18 31"
+        pathLength={1}
+        stroke={isDark ? WHITE : INK}
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }

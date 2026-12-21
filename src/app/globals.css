@@ -189,7 +189,23 @@ html::-webkit-scrollbar {
   animation: page-fade-in 600ms ease-out both;
 }
 
-/* The yellow circle grows in when a page with one first appears. */
+/* The blue circle grows in when a page with one first appears. */
+/* The logo's S writes itself again while it's pointed at. */
+@keyframes logo-write {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+button:hover .logo-stroke,
+button:focus-visible .logo-stroke {
+  stroke-dasharray: 1 1;
+  animation: logo-write 700ms cubic-bezier(0.45, 0, 0.2, 1) both;
+}
+
 @keyframes circle-in {
   from {
     opacity: 0;
@@ -229,6 +245,8 @@ html::-webkit-scrollbar {
 @media (prefers-reduced-motion: reduce) {
   .scroll-hint,
   .circle-in,
+  button:hover .logo-stroke,
+  button:focus-visible .logo-stroke,
   .page-fade-in {
     animation: none;
   }

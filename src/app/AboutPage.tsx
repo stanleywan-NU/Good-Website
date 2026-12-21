@@ -75,5 +75,5 @@ export default function AboutPage() {
     },
   ];
 
-  return <ScrollStage scenes={scenes} dwell={1.15} />;
+  return <ScrollStage scenes={scenes} />;
 }

@@ -76,5 +76,5 @@ export default function WorkPage() {
     })),
   ];
 
-  return <ScrollStage scenes={scenes} dwell={1.3} />;
+  return <ScrollStage scenes={scenes} />;
 }

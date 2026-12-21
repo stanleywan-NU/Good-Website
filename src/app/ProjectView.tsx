@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { BorderXBody, GlodeskTour, LimitusBody, LIMITUS_PAGE, BORDERX_PAGE, ProjectPage, RISING_TEAM_PAGE, SolsticeSun } from "./content";
 import { useSite } from "./Shell";
 import { projectBySlug } from "./projects";
@@ -9,6 +10,14 @@ import { pastel } from "./theme";
 export default function ProjectView({ slug }: { slug: string }) {
   const { isDark, fg, border, go } = useSite();
   const project = projectBySlug(slug);
+  const color = project ? pastel(project.color, isDark) : null;
+  // The project's color goes behind the page (the grid shows through it).
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent("backdrop", { detail: color }));
+    return () => {
+      window.dispatchEvent(new CustomEvent("backdrop", { detail: null }));
+    };
+  }, [color]);
   if (!project) return null;
 
   let body: React.ReactNode = null;
@@ -46,7 +55,6 @@ export default function ProjectView({ slug }: { slug: string }) {
     <main
       className="relative min-h-screen"
       style={{
-        backgroundColor: pastel(project.color, isDark),
         color: fg,
         textShadow: isDark ? "0 1px 3px rgba(0,0,0,0.45)" : "none",
       }}

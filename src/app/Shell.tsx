@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { usePathname, useRouter } from "next/navigation";
+import Background from "./Background";
 import { PROJECTS } from "./projects";
 import { BG_DARK, BG_LIGHT, BLACK, INK, PASTEL_YELLOW, PASTEL_YELLOW_DARK, PROGRESS_TRACK, WHITE, pastel } from "./theme";
 
@@ -51,7 +52,10 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const [leaving, setLeaving] = useState(false);
   const [progress, setProgress] = useState(0);
   const [scrolled, setScrolled] = useState(false);
-  const [scene, setScene] = useState<string | null>(null);
+  // The scene a stage page (Work, About, And?) is showing, if it has one.
+  const [stage, setStage] = useState<{ id: string; index: number; count: number } | null>(null);
+  // The color a page asks for behind everything (a project's color).
+  const [backdrop, setBackdrop] = useState<string | null>(null);
   const toggleBtnRef = useRef<HTMLButtonElement>(null);
   const activeTransitionRef = useRef<ViewTransition | null>(null);
 
@@ -80,7 +84,8 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   if (seenPath !== pathname) {
     setSeenPath(pathname);
     setLeaving(false);
-    setScene(null);
+    setStage(null);
+    setBackdrop(null);
   }
 
   // How far down the page you are (0 to 1), and whether you've left the top.
@@ -102,12 +107,23 @@ export default function Shell({ children }: { children: React.ReactNode }) {
     };
   }, [pathname]);
 
-  // Which project the Work page is showing right now.
+  // What the current page tells the frame: which scene it's on, and which
+  // color it wants behind it.
   useEffect(() => {
-    const on = (e: Event) => setScene((e as CustomEvent<string>).detail);
-    window.addEventListener("stage-scene", on);
-    return () => window.removeEventListener("stage-scene", on);
+    const onScene = (e: Event) => setStage((e as CustomEvent<{ id: string; index: number; count: number } | null>).detail);
+    const onBackdrop = (e: Event) => setBackdrop((e as CustomEvent<string | null>).detail);
+    window.addEventListener("stage-scene", onScene);
+    window.addEventListener("backdrop", onBackdrop);
+    return () => {
+      window.removeEventListener("stage-scene", onScene);
+      window.removeEventListener("backdrop", onBackdrop);
+    };
   }, []);
+
+  // A stage page has no scrolling; its progress is how many scenes in you are.
+  const scene = stage?.id ?? null;
+  const shownProgress = stage ? (stage.count > 1 ? stage.index / (stage.count - 1) : 0) : progress;
+  const shownScrolled = stage ? stage.index > 0 : scrolled;
 
   function toggleTheme() {
     // A previous reveal is skipped to its end so a new click can start at once.
@@ -159,16 +175,10 @@ export default function Shell({ children }: { children: React.ReactNode }) {
     <SiteContext.Provider value={site}>
       <div
         className="relative min-h-screen"
-        style={{
-          backgroundColor: bg,
-          color: fg,
-          // A faint dot texture behind everything.
-          backgroundImage: `radial-gradient(circle, color-mix(in srgb, ${fg} 16%, transparent) 1.4px, transparent 1.6px)`,
-          backgroundSize: "34px 34px",
-          backgroundAttachment: "fixed",
-        }}
+        style={{ backgroundColor: backdrop ?? bg, color: fg }}
       >
-        {children}
+        <Background color={backdrop ?? bg} fg={fg} isDark={isDark} />
+        <div className="relative z-10">{children}</div>
 
         <button
           type="button"
@@ -201,7 +211,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           )}
         </button>
 
-        <Sidebar pathname={pathname} progress={progress} scrolled={scrolled} scene={scene} site={site} />
+        <Sidebar pathname={pathname} progress={shownProgress} scrolled={shownScrolled} scene={scene} site={site} />
 
         {/* The fade between pages. */}
         <div
@@ -497,7 +507,7 @@ function ProgressShape({ shape, progress, fg }: { shape: Shape; progress: number
             strokeLinejoin="round"
             strokeDasharray="1 1"
             strokeDashoffset={1 - p}
-            style={{ transition: "stroke-dashoffset 120ms linear" }}
+            style={{ transition: "stroke-dashoffset 700ms cubic-bezier(0.22, 1, 0.36, 1)" }}
           />
         </>
       )}
@@ -547,7 +557,7 @@ function ProgressShape({ shape, progress, fg }: { shape: Shape; progress: number
             stroke={fg}
             strokeWidth="3"
             strokeLinecap="round"
-            style={{ transition: "all 120ms linear" }}
+            style={{ transition: "all 500ms cubic-bezier(0.22, 1, 0.36, 1)" }}
           />
         </>
       )}

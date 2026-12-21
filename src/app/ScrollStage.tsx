@@ -234,7 +234,7 @@ export default function ScrollStage({ scenes }: { scenes: StageScene[] }) {
             ref={(el) => {
               bodyRefs.current[i] = el;
             }}
-            className="relative flex h-full w-full items-center justify-center pr-6 pl-14 md:pr-14 md:pl-[270px]"
+            className="relative flex h-full w-full items-center justify-center pr-6 pl-14 md:pr-14 md:pl-[350px]"
             style={{ willChange: "transform" }}
           >
             {scene.node}

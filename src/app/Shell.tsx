@@ -268,11 +268,11 @@ function LogoMark({ isDark }: { isDark: boolean }) {
 // Tall enough to be the main thing on the left edge; a phone gets a slimmer one.
 const STRIP_HEIGHT = "min(68vh, 680px)";
 const STRIP_HEIGHT_NARROW = "min(40vh, 340px)";
-// The border line that separates the strip from the rest of the page.
-const STRIP_LINE_X = 100;
+// The border line that separates the open menu from the rest of the page.
+const MENU_LINE_X = 330;
 // How far from the left edge you can be and still open the sidebar.
 const STRIP_REACH = 150;
-const SIDEBAR_REACH = 262;
+const SIDEBAR_REACH = 350;
 
 // On a phone-sized screen the sidebar opens by tap instead of by pointing.
 function subscribeNarrow(onChange: () => void) {
@@ -315,8 +315,6 @@ function Sidebar({
 
   // On a phone the sidebar would cover the page, so it only opens on a tap.
   const open = narrow ? pinned : !scrolled || hover || pinned;
-  // The strip (and its border line) shows once you've scrolled and the sidebar is away.
-  const stripShown = scrolled && !open;
 
   const enter = () => {
     if (leaveTimer.current) window.clearTimeout(leaveTimer.current);
@@ -366,22 +364,22 @@ function Sidebar({
         />
       )}
 
-      {/* The line that separates the strip from the page. It grows out from the
-          middle, up and down, until it nearly reaches the top and bottom. */}
+      {/* The line that separates the open menu from the page. It grows out from
+          the middle, up and down, until it nearly reaches the top and bottom. */}
       {!narrow && (
         <div
           aria-hidden
           className="pointer-events-none fixed z-40"
           style={{
-            left: STRIP_LINE_X,
+            left: MENU_LINE_X,
             top: 28,
             bottom: 28,
-            width: 2,
-            borderRadius: 1,
+            width: 3,
+            borderRadius: 1.5,
             backgroundColor: `color-mix(in srgb, ${fg} 55%, transparent)`,
             transformOrigin: "50% 50%",
-            transform: stripShown ? "scaleY(1)" : "scaleY(0)",
-            transition: stripShown
+            transform: open ? "scaleY(1)" : "scaleY(0)",
+            transition: open
               ? "transform 900ms cubic-bezier(0.65, 0, 0.35, 1) 150ms"
               : "transform 350ms cubic-bezier(0.65, 0, 0.35, 1)",
           }}
@@ -419,12 +417,12 @@ function Sidebar({
         onBlur={(e) => {
           if (!e.currentTarget.contains(e.relatedTarget as Node | null)) leave();
         }}
-        className="fixed left-6 z-50 w-[210px]"
+        className="fixed left-10 z-50 w-[260px]"
         style={{
-          top: "max(104px, calc(50% - 150px))",
+          top: "max(104px, calc(50% - 190px))",
           // On a phone it opens over the page, so it gets its own background.
           ...(narrow
-            ? { backgroundColor: site.bg, border: `3px solid ${site.border}`, borderRadius: 18, padding: 10, left: 16 }
+            ? { backgroundColor: site.bg, border: `3px solid ${site.border}`, borderRadius: 18, padding: 10, left: 16, width: 230 }
             : {}),
           opacity: open ? 1 : 0,
           transform: open ? "translateX(0)" : "translateX(-14px)",
@@ -453,18 +451,18 @@ function Sidebar({
                   }
                   pageGo(row.href);
                 }}
-                className="group flex items-baseline gap-3 rounded-lg px-2 py-2.5 text-[15px] font-semibold tracking-[0.12em] uppercase opacity-70 transition-opacity hover:opacity-100 aria-[current=page]:opacity-100"
+                className="group flex items-baseline gap-3 rounded-xl px-3 py-3 text-[19px] md:gap-4 md:py-3.5 md:text-[24px] font-bold tracking-[0.1em] uppercase opacity-70 transition-opacity hover:opacity-100 aria-[current=page]:opacity-100"
               >
-                <span className="text-[11px] font-medium tracking-[0.1em] opacity-60">{row.n}</span>
+                <span className="text-[13px] font-medium tracking-[0.1em] opacity-60">{row.n}</span>
                 <span className="underline-offset-[6px] group-aria-[current=page]:underline group-aria-[current=page]:decoration-2">
                   {row.label}
                 </span>
               </a>
               {row.label === "Work" && (
                 <ul
-                  className="m-0 flex list-none flex-col overflow-hidden p-0 pl-[34px]"
+                  className="m-0 flex list-none flex-col overflow-hidden p-0 pl-[52px]"
                   style={{
-                    maxHeight: workOpen ? 220 : 0,
+                    maxHeight: workOpen ? 290 : 0,
                     opacity: workOpen ? 1 : 0,
                     transition: "max-height 260ms ease-out, opacity 200ms ease-out",
                   }}
@@ -480,12 +478,12 @@ function Sidebar({
                           e.preventDefault();
                           pageGo(`/#${p.slug}`);
                         }}
-                        className="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-[13px] font-medium opacity-65 transition-opacity hover:opacity-100"
+                        className="flex items-center gap-3 rounded-md px-2 py-2 text-[17px] font-semibold opacity-65 transition-opacity hover:opacity-100"
                         style={{ opacity: onWork && scene === p.slug ? 1 : undefined, fontWeight: onWork && scene === p.slug ? 700 : undefined }}
                       >
                         <span
                           aria-hidden
-                          className="h-2.5 w-2.5 shrink-0 rounded-full border"
+                          className="h-3 w-3 shrink-0 rounded-full border"
                           style={{ backgroundColor: pastel(p.color, isDark), borderColor: fg }}
                         />
                         {p.title}
@@ -502,9 +500,9 @@ function Sidebar({
               target="_blank"
               rel="noopener noreferrer"
               data-cursor-melt
-              className="group flex items-baseline gap-3 rounded-lg px-2 py-2.5 text-[15px] font-semibold tracking-[0.12em] uppercase opacity-70 transition-opacity hover:opacity-100"
+              className="group flex items-baseline gap-3 rounded-xl px-3 py-3 text-[19px] md:gap-4 md:py-3.5 md:text-[24px] font-bold tracking-[0.1em] uppercase opacity-70 transition-opacity hover:opacity-100"
             >
-              <span className="text-[11px] font-medium tracking-[0.1em] opacity-60">04</span>
+              <span className="text-[13px] font-medium tracking-[0.1em] opacity-60">04</span>
               <span>Resume ↗</span>
             </a>
           </li>
@@ -598,15 +596,6 @@ const SQUIGGLE_POINTS = (() => {
 })();
 const SQUIGGLE = SQUIGGLE_POINTS.map((q, i) => `${i === 0 ? "M" : "L"}${q.x.toFixed(1)} ${q.y.toFixed(1)}`).join("");
 
-function squigglePoint(p: number) {
-  const f = p * (SQUIGGLE_POINTS.length - 1);
-  const i = Math.min(SQUIGGLE_POINTS.length - 2, Math.max(0, Math.floor(f)));
-  const k = f - i;
-  const a = SQUIGGLE_POINTS[i];
-  const b = SQUIGGLE_POINTS[i + 1];
-  return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k };
-}
-
 const PEAKS = [10, 16, 13, 20, 26, 18, 13, 11, 14, 22, 28, 34, 29, 23, 16, 12, 15, 10];
 const BAR_COUNT = 24;
 const STEP_COUNT = 12;
@@ -615,7 +604,6 @@ const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 
 function ProgressShape({ shape, progress, fg, narrow }: { shape: Shape; progress: number; fg: string; narrow: boolean }) {
   const { p, energy, t } = useSmoothed(clamp01(progress));
-  const head = squigglePoint(p);
   return (
     <svg
       aria-hidden
@@ -636,8 +624,6 @@ function ProgressShape({ shape, progress, fg, narrow }: { shape: Shape; progress
             strokeDasharray="1 1"
             strokeDashoffset={1 - p}
           />
-          {/* The pen. */}
-          <circle cx={head.x} cy={head.y} r={4.6} fill={fg} opacity={p > 0.002 ? 1 : 0} />
         </>
       )}
       {shape === "bars" &&
@@ -685,7 +671,6 @@ function ProgressShape({ shape, progress, fg, narrow }: { shape: Shape; progress
         <>
           <line x1="24" y1="10" x2="24" y2="390" stroke={PROGRESS_TRACK} strokeWidth="4" strokeLinecap="round" opacity="0.5" />
           <line x1="24" y1="10" x2="24" y2={10 + 380 * p} stroke={fg} strokeWidth="4" strokeLinecap="round" />
-          <circle cx="24" cy={10 + 380 * p} r="6" fill={fg} />
         </>
       )}
     </svg>

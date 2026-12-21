@@ -353,7 +353,7 @@ export function ProjectPage({
   children?: React.ReactNode;
 }) {
   return (
-    <article className="page-fade-in mx-auto flex max-w-[720px] flex-col gap-8 pr-6 pl-14 pt-36 pb-32 md:pl-[270px] min-[1240px]:px-6">
+    <article className="page-fade-in mx-auto flex max-w-[720px] flex-col gap-8 pr-6 pl-14 pt-36 pb-32 md:pl-[350px] min-[1400px]:px-6">
       <header className="flex items-baseline justify-between gap-6">
         <h1 className="text-5xl leading-tight font-bold sm:text-6xl">{page.title}</h1>
         {page.date && <span className="shrink-0 text-xl whitespace-nowrap opacity-60">{page.date}</span>}

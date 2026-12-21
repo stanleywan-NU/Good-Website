@@ -11,9 +11,9 @@ import { MENU_LINE_X, spineTarget, STRIP_LINE_X } from "./spineLayout";
 // The dots hang from the line like a curtain. When the line slides out to the
 // menu, or back to the strip, the whole field moves with it, evenly. The line
 // picks up speed and stops dead, and that stop is what makes the ripple: the
-// dots still have their momentum, so a jolt runs out from the line across the
-// screen: the dots squeeze together and let go, swelling a little as it passes
-// through them. The line is straight and solid,
+// dots still have their momentum, so a jolt crosses the screen: out from the
+// line after it opens, and back in toward the line after it closes. The dots
+// squeeze together and let go, swelling a little as it passes through them. The line is straight and solid,
 // and nothing is ever drawn to the left of it, even when the cursor pushes the
 // dots.
 
@@ -46,8 +46,8 @@ const FIRST_GAP = GRID_SPACING / 2;
 const EDGE = 4;
 
 // The ripple: the jolt from the line stopping. Each dot swings on the way the
-// line was going, rebounds a little and settles, a little later the further it
-// is from the line.
+// line was going, rebounds a little and settles. After opening it starts at the
+// line and runs right; after closing it starts at the right edge and runs left.
 const RIPPLE_SPEED = 2000; // px per second the jolt travels
 const RIPPLE_SHIFT = 46; // sets the size of the swing (the dot gets about 60% of it)
 const RIPPLE_PEAK = 28; // px of the biggest swing, where the swell is strongest
@@ -220,8 +220,9 @@ export default function Background({ color, fg, isDark }: { color: string; fg: s
         const ty = dot.baseY;
         let shift = 0;
         if (lineX !== null) {
-          const delay = Math.max(0, home - lineX) / RIPPLE_SPEED;
           for (const ripple of ripples) {
+            const distance = ripple.push > 0 ? home - lineX : width - home;
+            const delay = Math.max(0, distance) / RIPPLE_SPEED;
             const since = (now - ripple.born) / 1000 - delay;
             if (since <= 0) continue;
             const swing = Math.sin((since / RIPPLE_PERIOD) * Math.PI * 2) * Math.exp(-since / RIPPLE_DECAY);

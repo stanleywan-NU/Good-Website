@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { flushSync } from "react-dom";
 import { usePathname, useRouter } from "next/navigation";
 import Background from "./Background";
+import Spine from "./Spine";
 import { PROJECTS } from "./projects";
 import { BG_DARK, BG_LIGHT, BLACK, INK, PASTEL_YELLOW, PASTEL_YELLOW_DARK, PROGRESS_TRACK, WHITE, pastel } from "./theme";
 
@@ -269,7 +270,7 @@ function LogoMark({ isDark }: { isDark: boolean }) {
 const STRIP_HEIGHT = "min(68vh, 680px)";
 const STRIP_HEIGHT_NARROW = "min(40vh, 340px)";
 // The one line that separates the menu / progress strip from the page.
-const MENU_LINE_X = 330;
+const MENU_LINE_X = 320;
 // Where the same line rests once the menu has folded into the progress strip.
 const STRIP_LINE_X = 100;
 const EASE_SLIDE = "cubic-bezier(0.65, 0, 0.35, 1)";
@@ -367,26 +368,22 @@ function Sidebar({
         />
       )}
 
-      {/* The line: the spine the menu and the progress strip share. It grows
-          out from the middle (up and down) when the page opens, sits beside
+      {/* The line: the spine the menu and the progress strip share (see
+          Spine). It grows out from the middle when the page opens, sits beside
           the menu while it's open, and slides left to rest beside the strip
           when the menu folds away, then back out again. */}
       {!narrow && (
         <div
           aria-hidden
-          className="pointer-events-none fixed left-0 z-40"
+          className="pointer-events-none fixed top-0 left-0 z-40"
           style={{
-            top: 28,
-            bottom: 28,
-            width: 3,
+            // The canvas has 8px of room to the left of the line for its handles.
+            marginLeft: -8,
             transform: `translateX(${open ? MENU_LINE_X : STRIP_LINE_X}px)`,
             transition: `transform 750ms ${EASE_SLIDE}`,
           }}
         >
-          <div
-            className="spine-grow h-full w-full"
-            style={{ borderRadius: 1.5, backgroundColor: `color-mix(in srgb, ${fg} 55%, transparent)` }}
-          />
+          <Spine fg={fg} />
         </div>
       )}
 

@@ -9,8 +9,8 @@ const geist = Geist({
 });
 
 export const metadata: Metadata = {
-  title: "Stanley Wan — Portfolio",
-  description: "Product design & content strategy portfolio.",
+  title: "Stanley Wan — Product Designer",
+  description: "Making sense of complex problems with interactive, adaptable solutions.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

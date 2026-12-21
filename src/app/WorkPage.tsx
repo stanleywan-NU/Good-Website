@@ -6,7 +6,7 @@ import { useSite } from "./Shell";
 import { PROJECTS } from "./projects";
 import { ACCENT_BLUE, ACCENT_BLUE_DARK, pastel } from "./theme";
 
-// The Work page: your name, then one scene per project.
+// The Work page: a short introduction, then one scene per project.
 export default function WorkPage() {
   const { isDark, go, border } = useSite();
 
@@ -20,13 +20,15 @@ export default function WorkPage() {
             className="circle-in absolute -top-[18%] -right-[4%] aspect-square w-[clamp(260px,44vw,560px)] rounded-full"
             style={{ backgroundColor: isDark ? ACCENT_BLUE_DARK : ACCENT_BLUE }}
           />
-          <div className="relative flex flex-col gap-2">
-            <p className="m-0 text-[clamp(26px,3.6vw,46px)] font-bold tracking-tight">Hi, my name is</p>
-            <h1 className="m-0 text-[clamp(64px,12.5vw,176px)] leading-[0.9] font-bold tracking-tighter">
-              Stanley Wan.
+          <div className="relative flex flex-col">
+            <p className="m-0 text-[clamp(24px,3vw,40px)] font-semibold tracking-tight">Hi! I&apos;m Stanley.</p>
+            <h1 className="m-0 mt-3 text-[clamp(68px,12.5vw,176px)] leading-[0.88] font-bold tracking-tighter">
+              Product
+              <br />
+              Designer
             </h1>
-            <p className="m-0 mt-4 max-w-[520px] text-[clamp(20px,2.4vw,30px)] leading-snug font-medium">
-              I&apos;m a designer in Chicago, originally from the Bay Area.
+            <p className="m-0 mt-8 max-w-[600px] text-[clamp(19px,2.1vw,28px)] leading-snug font-medium text-balance">
+              Making sense of complex problems with interactive, adaptable solutions.
             </p>
             <div className="mt-14 flex items-center gap-3 text-xs font-semibold tracking-[0.16em] uppercase opacity-70">
               <span className="scroll-hint block h-10 w-px bg-current" />

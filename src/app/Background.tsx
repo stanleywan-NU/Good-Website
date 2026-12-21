@@ -11,9 +11,9 @@ import { MENU_LINE_X, spineTarget, STRIP_LINE_X } from "./spineLayout";
 // The dots hang from the line like a curtain. When the line slides out to the
 // menu, or back to the strip, the whole field moves with it, evenly. The line
 // picks up speed and stops dead, and that stop is what makes the ripple: the
-// dots still have their momentum, so a jolt (they squeeze together and let go)
-// crosses the screen: out from the line after it opens, and back in toward the
-// line after it closes. The line is straight and solid,
+// dots still have their momentum, so a jolt runs out from the line across the
+// screen: the dots squeeze together and let go, swelling a little as it passes
+// through them. The line is straight and solid,
 // and nothing is ever drawn to the left of it, even when the cursor pushes the
 // dots.
 
@@ -46,12 +46,19 @@ const FIRST_GAP = GRID_SPACING / 2;
 const EDGE = 4;
 
 // The ripple: the jolt from the line stopping. Each dot swings on the way the
-// line was going, springs back and settles. After opening it starts at the line
-// and runs right; after closing it starts at the right edge and runs left.
-const RIPPLE_SPEED = 1100; // px per second the jolt travels
-const RIPPLE_SHIFT = 28; // px of the first swing
-const RIPPLE_PERIOD = 0.4; // seconds for one swing out and back
-const RIPPLE_DECAY = 0.28; // seconds for the swinging to die down
+// line was going, rebounds a little and settles, a little later the further it
+// is from the line.
+const RIPPLE_SPEED = 2000; // px per second the jolt travels
+const RIPPLE_SHIFT = 46; // sets the size of the swing (the dot gets about 60% of it)
+const RIPPLE_PEAK = 28; // px of the biggest swing, where the swell is strongest
+const RIPPLE_PERIOD = 0.36; // seconds for one swing out and back
+const RIPPLE_DECAY = 0.2; // seconds for the swinging to die down
+const RIPPLE_ATTACK = 0.03; // seconds to get moving, so a dot never snaps
+// How much the dots (or the grid's columns) grow and darken at the peak.
+const SWELL_RADIUS = 1.1;
+const SWELL_DOT_OPACITY = 0.4;
+const SWELL_LINE_WIDTH = 0.8;
+const SWELL_LINE_OPACITY = 0.3;
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 const easeInOut = (t: number) => -(Math.cos(Math.PI * t) - 1) / 2;
@@ -206,20 +213,24 @@ export default function Background({ color, fg, isDark }: { color: string; fg: s
         ctx.rect(lineX, 0, width - lineX, height);
         ctx.clip();
       }
-      for (const dot of dots) {
+      // How swollen each column is, for the grid to use.
+      const swells: number[] = [];
+      for (const [i, dot] of dots.entries()) {
         const home = origin + dot.baseX;
         const ty = dot.baseY;
         let shift = 0;
         if (lineX !== null) {
+          const delay = Math.max(0, home - lineX) / RIPPLE_SPEED;
           for (const ripple of ripples) {
-            const distance = ripple.push > 0 ? home - lineX : width - home;
-            const delay = Math.max(0, distance) / RIPPLE_SPEED;
             const since = (now - ripple.born) / 1000 - delay;
             if (since <= 0) continue;
-            shift += ripple.push * RIPPLE_SHIFT * Math.sin((since / RIPPLE_PERIOD) * Math.PI * 2) * Math.exp(-since / RIPPLE_DECAY);
+            const swing = Math.sin((since / RIPPLE_PERIOD) * Math.PI * 2) * Math.exp(-since / RIPPLE_DECAY);
+            shift += ripple.push * RIPPLE_SHIFT * swing * (1 - Math.exp(-since / RIPPLE_ATTACK));
           }
         }
         const tx = home + shift;
+        const swell = Math.min(1, Math.abs(shift) / RIPPLE_PEAK);
+        if (i % gridRows === 0) swells.push(swell);
         // The cursor pushes the dots away from where they are now.
         let pushX = 0;
         let pushY = 0;
@@ -244,8 +255,9 @@ export default function Background({ color, fg, isDark }: { color: string; fg: s
         dot.x = home + move;
         dot.y = ty + dot.oy;
         if (!gridMode) {
+          ctx.globalAlpha = DOT_OPACITY + SWELL_DOT_OPACITY * swell;
           ctx.beginPath();
-          ctx.arc(dot.x, dot.y, DOT_RADIUS, 0, Math.PI * 2);
+          ctx.arc(dot.x, dot.y, DOT_RADIUS + SWELL_RADIUS * swell, 0, Math.PI * 2);
           ctx.fill();
         }
       }
@@ -275,7 +287,6 @@ export default function Background({ color, fg, isDark }: { color: string; fg: s
             );
           }
         };
-        for (let c = 0; c < gridCols; c++) curve(gridRows, (r) => dots[c * gridRows + r]);
         for (let r = 0; r < gridRows; r++) {
           // The rows reach all the way to the line.
           if (lineX !== null) {
@@ -285,6 +296,15 @@ export default function Background({ color, fg, isDark }: { color: string; fg: s
           curve(gridCols, (c) => dots[c * gridRows + r]);
         }
         ctx.stroke();
+        // The columns are drawn one at a time, so the ripple can thicken each
+        // as it passes.
+        for (let c = 0; c < gridCols; c++) {
+          ctx.globalAlpha = LINE_OPACITY + SWELL_LINE_OPACITY * swells[c];
+          ctx.lineWidth = GRID_LINE_WIDTH + SWELL_LINE_WIDTH * swells[c];
+          ctx.beginPath();
+          curve(gridRows, (r) => dots[c * gridRows + r]);
+          ctx.stroke();
+        }
       }
       ctx.restore();
 

@@ -1,14 +1,14 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import { spineLive } from "./spineLayout";
 import { ACCENT_BLUE, ACCENT_BLUE_DARK, INK } from "./theme";
 
-// A baby blue ball you can grab and throw. It has one rule about layers: it's
-// always in front of everything on the page. The only things it bounces off are
-// the edges of the screen and the menu's line, which it never crosses. Left
-// alone it hops back to its spot in the bottom right corner and keeps hopping
-// there, below the words.
+// A balled-up page of blue notebook paper you can grab and throw. It has one
+// rule about layers: it's always in front of everything on the page. The only
+// things it bounces off are the edges of the screen and the menu's line, which
+// it never crosses. Left alone it hops back to its spot in the bottom right
+// corner and keeps hopping there, below the words.
 
 const GRAVITY = 2400; // px/s²
 const BOUNCE = 0.72; // share of the speed kept after hitting something
@@ -23,18 +23,37 @@ const RETURN_AFTER = 2.6; // s of rest elsewhere before it jumps back
 type Side = "top" | "bottom" | "left" | "right";
 const ORIGIN: Record<Side, string> = { top: "50% 0%", bottom: "50% 100%", left: "0% 50%", right: "100% 50%" };
 
+// The drawing, in a 100 by 100 box. The edge is a little ragged, but stays
+// close to a circle, since that's the shape the ball bounces as.
+const EDGE_PATH =
+  "M30 7L50 3L66 8L82 14L87 28L97 42L93 57L96 69L83 81L70 93L54 92L40 97L27 89L13 82L11 68L3 55L7 39L10 24L22 17Z";
+// Uneven patches of light and shade where the sheet has folded.
+const LIT = ["M30 7L50 3L57 38L34 40Z", "M10 24L22 17L30 7L34 40Z", "M7 39L34 40L20 60L3 55Z", "M34 40L57 38L46 66Z"];
+const SHADED = ["M68 57L96 69L83 81L70 93L62 70Z", "M46 66L62 70L54 92L40 97Z", "M3 55L20 60L11 68Z", "M97 42L93 57L68 57Z"];
+const FOLDED = ["M50 3L66 8L57 38Z", "M57 38L87 28L97 42L68 57Z", "M20 60L46 66L27 89L13 82Z", "M46 66L68 57L62 70Z"];
+// A corner folded over, showing near its edge.
+const FLAP = "M66 8L82 14L87 28L71 26Z";
+// Creases wander and stop short, so it reads as paper and not as a cut stone.
+const CREASES =
+  "M10 24Q22 34 34 40Q38 31 46 25M34 40Q46 35 57 38Q61 25 56 13M57 38Q61 48 68 57Q80 53 97 42M68 57Q65 69 74 80M34 40Q31 52 20 60Q14 57 8 58M20 60Q32 68 46 66Q52 61 59 62M46 66Q44 77 33 86";
+// The notebook's ruled lines, bent and tilted differently on every fold.
+const RULED =
+  "M18 24Q28 20 40 15M21 31Q29 28 43 22M31 36Q38 33 46 30M62 18Q64 25 63 33M65 39Q76 36 88 37M64 46Q73 44 86 44M13 45Q21 46 29 48M12 51Q18 51 25 54M38 47Q45 48 53 46M41 55Q48 57 55 55M19 68Q27 72 36 72M70 64Q77 70 87 71M69 74Q74 78 81 78M27 81Q33 81 39 76M50 74Q54 81 51 89";
+
 export default function Ball({ isDark }: { isDark: boolean }) {
   const layerRef = useRef<HTMLDivElement>(null);
   const ballRef = useRef<HTMLDivElement>(null);
   const skinRef = useRef<HTMLDivElement>(null);
   const shadowRef = useRef<HTMLDivElement>(null);
+  const spinRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const layer = layerRef.current;
     const ball = ballRef.current;
     const skin = skinRef.current;
     const shadow = shadowRef.current;
-    if (!layer || !ball || !skin || !shadow) return;
+    const spin = spinRef.current;
+    if (!layer || !ball || !skin || !shadow || !spin) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     let d = 0; // diameter
@@ -47,6 +66,7 @@ export default function Ball({ isDark }: { isDark: boolean }) {
     let restFor = 0;
     let homing = false; // on its way back to its spot
     let lastWall = 0;
+    let angle = 0; // how far it has tumbled, in radians
     // The squash after a knock: how much, how long ago, and against which side.
     let squash = 0;
     let since = 0;
@@ -156,6 +176,8 @@ export default function Ball({ isDark }: { isDark: boolean }) {
         }
       }
       lastWall = w.left;
+      // It tumbles as it travels, a little lazier in the air than on the floor.
+      angle += ((vx * dt) / r) * (resting ? 1 : 0.6);
     };
 
     const draw = (dt: number) => {
@@ -168,7 +190,8 @@ export default function Ball({ isDark }: { isDark: boolean }) {
       const across = 1 + wobble;
       ball.style.transform = `translate3d(${x - d / 2}px, ${y - d / 2}px, 0) scale(${1 + lift * 0.05})`;
       skin.style.transform = sideways ? `scale(${along}, ${across})` : `scale(${across}, ${along})`;
-      shadow.style.transform = `translate(${6 + lift * 12}px, ${8 + lift * 16}px)`;
+      spin.style.transform = `rotate(${angle}rad)`;
+      shadow.style.transform = `translate(${6 + lift * 12}px, ${8 + lift * 16}px) rotate(${angle}rad)`;
       shadow.style.opacity = String(1 - lift * 0.35);
     };
 
@@ -272,6 +295,10 @@ export default function Ball({ isDark }: { isDark: boolean }) {
   }, []);
 
   const outline = isDark ? "#fbf4e3" : INK;
+  const clip = useId(); // keeps the folds inside the edge
+  const paper = isDark
+    ? { base: ACCENT_BLUE_DARK, lit: "#7fb4d8", shaded: "#46799f", folded: "#528bb3", ruled: "#d5ecfb" }
+    : { base: ACCENT_BLUE, lit: "#dcefff", shaded: "#93c2e8", folded: "#a8d1f0", ruled: "#5b95cc" };
 
   return (
     <div ref={layerRef} aria-hidden className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
@@ -282,16 +309,35 @@ export default function Ball({ isDark }: { isDark: boolean }) {
         onMouseDown={(e) => e.preventDefault()}
         className="pointer-events-auto absolute top-0 left-0 touch-none rounded-full opacity-0 select-none"
       >
-        <div ref={shadowRef} className="absolute inset-0 rounded-full" style={{ backgroundColor: isDark ? "rgba(0,0,0,0.4)" : "rgba(43,36,32,0.18)" }} />
-        <div ref={skinRef} className="absolute inset-0">
-          <svg viewBox="0 0 100 100" className="block h-full w-full" fill="none" strokeLinecap="round">
-            <circle cx="50" cy="50" r="48.8" fill={isDark ? ACCENT_BLUE_DARK : ACCENT_BLUE} stroke={outline} strokeWidth="2.4" />
-            {/* A cartoon shine where the light hits. */}
-            <g stroke={isDark ? "#b4d9f0" : "#ffffff"} strokeWidth="6.5">
-              <path d="M17 37C20 29 25 23 32 19" />
-              <path d="M43 14.5h0.1" />
-            </g>
+        <div ref={shadowRef} className="absolute inset-0">
+          <svg viewBox="0 0 100 100" className="block h-full w-full">
+            <path d={EDGE_PATH} fill={isDark ? "rgba(0,0,0,0.4)" : "rgba(43,36,32,0.18)"} />
           </svg>
+        </div>
+        <div ref={skinRef} className="absolute inset-0">
+          <div ref={spinRef} className="h-full w-full">
+            <svg viewBox="0 0 100 100" className="block h-full w-full" fill="none" strokeLinecap="round" strokeLinejoin="round">
+              <clipPath id={clip}>
+                <path d={EDGE_PATH} />
+              </clipPath>
+              <g clipPath={`url(#${clip})`}>
+                <path d={EDGE_PATH} fill={paper.base} />
+                {LIT.map((d) => (
+                  <path key={d} d={d} fill={paper.lit} />
+                ))}
+                {SHADED.map((d) => (
+                  <path key={d} d={d} fill={paper.shaded} />
+                ))}
+                {FOLDED.map((d) => (
+                  <path key={d} d={d} fill={paper.folded} />
+                ))}
+                <path d={RULED} stroke={paper.ruled} strokeWidth="1.1" opacity="0.8" />
+                <path d={CREASES} stroke={outline} strokeWidth="1.2" opacity="0.6" />
+                <path d={FLAP} fill={paper.lit} stroke={outline} strokeWidth="1.4" />
+              </g>
+              <path d={EDGE_PATH} stroke={outline} strokeWidth="2.2" />
+            </svg>
+          </div>
         </div>
       </div>
     </div>

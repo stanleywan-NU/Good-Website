@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect } from "react";
-import { ABOUT_SECTIONS } from "./content";
 import { useSite } from "./Shell";
 import { TAB_COLORS } from "./theme";
 
@@ -31,7 +30,8 @@ function Section({ title, color, children }: { title: string; color: string; chi
   );
 }
 
-// The About page: everything on one sheet, read by scrolling as usual.
+// The About page: who you are and what you believe, on one sheet that scrolls
+// as usual.
 export default function AboutPage() {
   const { isDark } = useSite();
   const color = TAB_COLORS.About[isDark ? "dark" : "light"];
@@ -49,18 +49,11 @@ export default function AboutPage() {
   return (
     <main className="sheet page-fade-in mx-auto flex min-h-screen max-w-[1280px] items-center pt-24 pr-5 pb-24 pl-[78px] md:py-5 md:pr-12 md:pl-[350px]">
       <div className="w-full max-w-[880px]">
-        <h1 className="m-0 mb-5 text-[clamp(30px,3.2vw,42px)] leading-[1.15] font-bold text-balance">
-          I&apos;m Stanley. I&nbsp;observe problems closely and design solutions that last.
-        </h1>
-        {ABOUT_SECTIONS.map((section) => (
-          <Section key={section.title} title={section.title} color={color}>
-            <ul className="m-0 flex list-none flex-col gap-2 p-0 font-sans text-[17px] leading-normal">
-              {section.items.map((item, i) => (
-                <li key={i}>{item}</li>
-              ))}
-            </ul>
-          </Section>
-        ))}
+        <h1 className="m-0 text-[clamp(44px,6vw,80px)] leading-[1.1] font-bold">Hi, I’m Stanley</h1>
+        <p className="font-hand m-0 mt-7 mb-14 max-w-[660px] text-[clamp(21px,2.3vw,29px)] leading-normal font-medium">
+          I’m a firm believer in thinking outside the box. With a little creativity, you can solve any problem, no matter how complex.
+          Think Tony Stark in the first Iron Man.
+        </p>
         <Section title="Say hi." color={color}>
           <ul className="m-0 flex list-none flex-wrap items-center gap-x-8 gap-y-3 p-0 text-[19px] font-semibold">
             {HI_LINKS.map((l) => (

@@ -2,7 +2,6 @@
 
 import { useRef, useState } from "react";
 import Image from "next/image";
-import { useSite } from "./Shell";
 
 // Section label for the project pages (Content, GEO): the same type as the
 // page title, turned sideways to run up the left of the section's images
@@ -409,80 +408,6 @@ export const LIMITUS_PAGE: { title: string; date?: string; meta?: string; blocks
     ...LIMITUS_INTRO.map((text) => ({ kind: "text" as const, text })),
   ],
 };
-
-// The expanded name box: a short "currently / previously / free time" page.
-// Links are plain underlined anchors, the same style as the project pages.
-export function ExtLink({ href, children }: { href: string; children: React.ReactNode }) {
-  return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">
-      {children}
-    </a>
-  );
-}
-
-// A link to another page of the site (e.g. <CardLink to="limitus">…</CardLink>).
-// The screen fades out and the other page fades in. It is still a real link
-// (right-click, open in new tab, copy address all work).
-export function CardLink({ to, children }: { to: string; children: React.ReactNode }) {
-  const { go } = useSite();
-  return (
-    <a
-      href={`/${to}`}
-      className="underline underline-offset-4"
-      onClick={(e) => {
-        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-        e.preventDefault();
-        go(`/${to}`);
-      }}
-    >
-      {children}
-    </a>
-  );
-}
-
-export const ABOUT_SECTIONS: { title: string; items: React.ReactNode[] }[] = [
-  {
-    title: "Currently",
-    items: [
-      <>
-        Brand &amp; Marketing Ambassador at <ExtLink href="https://www.jukebox.am/">Jukebox.am</ExtLink>, organizing promotional events and
-        creating content. So far, we&apos;ve driven thousands of new downloads across Northwestern and other universities.
-      </>,
-      <>
-        Editor for the Insights branch at{" "}
-        <ExtLink href="https://www.grcglobalgroup.com/kellogg">Global Research and Consulting Group</ExtLink>, advising members through their
-        quarter-long projects spanning sustainability, development, and ESG topics.
-      </>,
-    ],
-  },
-  {
-    title: "Previously",
-    items: [
-      <>
-        Product design intern at <ExtLink href="https://risingteam.com/">Rising Team</ExtLink>, where I brought a new team building kit from
-        idea to production.
-      </>,
-      <>
-        Growth Marketing intern at BorderX Lab, where I devised new content strategies for social media and GEO optimization. Grew TikTok
-        views by 10x and DAU on the{" "}
-        <ExtLink href="https://www.beyondstyle.us/?srsltid=AY6E960YQYCzQbofQuYuZC3P-yX4AmPbVST8EWO6acPZ-kIz7CBogTj3">BeyondStyle</ExtLink>{" "}
-        site by 3x.
-      </>,
-      <>
-        Designed a medical-grade{" "}
-        <CardLink to="limitus">wrist brace</CardLink>{" "}
-        for TFCC tears.
-      </>,
-    ],
-  },
-  {
-    title: "In my free time",
-    items: [
-      "I like skiing, tennis, basketball, and mixed martial arts.",
-      "I also love designing interfaces for cool apps. Shoot me an email if you want to collaborate!",
-    ],
-  },
-];
 
 // The Closet articles shown in the GEO panel. Each is a self-contained page
 // served from /public/articles, so the links are ordinary public URLs.

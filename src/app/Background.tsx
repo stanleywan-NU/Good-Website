@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { MENU_LINE_X, spineTarget, STRIP_LINE_X } from "./spineLayout";
+import { MENU_LINE_X, spineLive, spineTarget, STRIP_LINE_X } from "./spineLayout";
 
 // The page background, and the layer the menu's line lives in: a fill in the
 // current backdrop color (it eases from one project's color to the next), a
@@ -224,6 +224,8 @@ export default function Background({ color, fg, isDark }: { color: string; fg: s
           lineX = slideTo - hit.push * RECOIL * recoil((now - hit.born) / 1000);
         }
       }
+
+      spineLive.x = lineX;
 
       // A ripple is dropped once it has crossed the screen and settled.
       const lasts = width / RIPPLE_SPEED + RIPPLE_DECAY * 6;

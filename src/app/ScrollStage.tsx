@@ -129,7 +129,9 @@ export default function ScrollStage({ scenes }: { scenes: StageScene[] }) {
     // --- a finger on a phone -------------------------------------------------
     let touchY: number | null = null;
     const onTouchStart = (e: TouchEvent) => {
-      touchY = e.touches.length === 1 ? e.touches[0].clientY : null;
+      // A finger on something you drag isn't a swipe to the next scene.
+      const dragging = e.target instanceof Element && e.target.closest("[data-no-swipe]");
+      touchY = e.touches.length === 1 && !dragging ? e.touches[0].clientY : null;
     };
     const onTouchMove = (e: TouchEvent) => {
       if (e.cancelable) e.preventDefault();

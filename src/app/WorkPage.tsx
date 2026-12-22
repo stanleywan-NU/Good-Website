@@ -17,7 +17,7 @@ export default function WorkPage() {
       node: (
         // The ball plays on a layer in front of the words.
         <>
-          <div className="relative flex w-full max-w-[860px] flex-col items-start">
+          <div className="sheet relative flex w-full max-w-[860px] flex-col items-start">
             <p className="font-hand m-0 text-[clamp(24px,3vw,40px)] font-semibold">Hi! I&apos;m Stanley.</p>
             <h1 className="m-0 mt-3 text-[clamp(68px,min(11vw,18vh),168px)] leading-[0.95] font-bold tracking-tight">
               Product
@@ -41,7 +41,7 @@ export default function WorkPage() {
       bg: pastel(p.color, isDark),
       node: (
         <div
-          className="flex w-full max-w-[860px] flex-col items-start gap-6"
+          className="sheet flex w-full max-w-[860px] flex-col items-start gap-6"
           style={{ textShadow: isDark ? "0 1px 3px rgba(0,0,0,0.45)" : "none" }}
         >
           <span className="text-xs font-semibold tracking-[0.16em] uppercase opacity-70">

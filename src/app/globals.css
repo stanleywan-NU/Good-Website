@@ -185,6 +185,13 @@ html::-webkit-scrollbar {
   display: none;
 }
 
+/* Everything written or drawn on the notebook page. It slides with the margin
+   line: --sheet-x is set by Background.tsx, and is 0 while the menu is open.
+   `translate` rather than `transform`, so it adds to an element's animation. */
+.sheet {
+  translate: var(--sheet-x, 0px) 0;
+}
+
 /* A page's first fade-in on load. */
 @keyframes page-fade-in {
   from {

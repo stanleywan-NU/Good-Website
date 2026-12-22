@@ -20,7 +20,7 @@ export default function AboutPage() {
     {
       id: "intro",
       node: (
-        <div className="relative w-full max-w-[1000px]">
+        <div className="sheet relative w-full max-w-[1000px]">
           <div
             aria-hidden
             className="circle-in absolute -top-[30%] -right-[8%] aspect-square w-[clamp(240px,40vw,520px)] rounded-full"
@@ -39,7 +39,7 @@ export default function AboutPage() {
     ...ABOUT_SECTIONS.map<StageScene>((section) => ({
       id: section.title.toLowerCase().replace(/\s+/g, "-"),
       node: (
-        <div className="w-full max-w-[900px]">
+        <div className="sheet w-full max-w-[900px]">
           <h2 className="m-0 mb-10 text-[clamp(44px,7vw,96px)] leading-[1.05] font-bold tracking-tight">{section.title}</h2>
           <ul className="m-0 flex list-none flex-col gap-6 p-0">
             {section.items.map((item, i) => (
@@ -54,7 +54,7 @@ export default function AboutPage() {
     {
       id: "say-hi",
       node: (
-        <div className="w-full max-w-[900px]">
+        <div className="sheet w-full max-w-[900px]">
           <h2 className="m-0 mb-10 text-[clamp(44px,7vw,96px)] leading-[1.05] font-bold tracking-tight">Say hi.</h2>
           <ul className="m-0 flex list-none flex-wrap gap-x-10 gap-y-4 p-0 text-[clamp(20px,2.4vw,30px)] font-semibold">
             {HI_LINKS.map((l) => (

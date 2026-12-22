@@ -36,7 +36,7 @@ export default function ProjectView({ slug }: { slug: string }) {
     );
   if (slug === "solstice")
     body = (
-      <div className="page-fade-in mx-auto flex min-h-screen max-w-[1100px] items-center pr-6 pl-14 pt-28 pb-20 md:pl-[350px]">
+      <div className="sheet page-fade-in mx-auto flex min-h-screen max-w-[1100px] items-center pr-6 pl-14 pt-28 pb-20 md:pl-[350px]">
         <div className="w-full" style={{ minHeight: 480 }}>
           <SolsticeSun fg={fg} borderColor={border} gap={36} />
         </div>
@@ -44,7 +44,7 @@ export default function ProjectView({ slug }: { slug: string }) {
     );
   if (slug === "glodesk")
     body = (
-      <div className="page-fade-in mx-auto flex min-h-screen max-w-[1100px] items-center pr-6 pl-14 pt-28 pb-20 md:pl-[350px]">
+      <div className="sheet page-fade-in mx-auto flex min-h-screen max-w-[1100px] items-center pr-6 pl-14 pt-28 pb-20 md:pl-[350px]">
         <div className="w-full" style={{ minHeight: 480 }}>
           <GlodeskTour fg={fg} borderColor={border} gap={36} />
         </div>
@@ -60,7 +60,7 @@ export default function ProjectView({ slug }: { slug: string }) {
       }}
     >
       {body}
-      <div className="mx-auto max-w-[720px] pr-6 pl-14 pb-28 md:pl-[350px] min-[1400px]:px-6">
+      <div className="sheet mx-auto max-w-[720px] pr-6 pl-14 pb-28 md:pl-[350px] min-[1400px]:px-6">
         <a
           href={`/#${slug}`}
           data-cursor-melt

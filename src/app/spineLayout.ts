@@ -1,5 +1,5 @@
 // The line that the menu and the progress strip share lives in the background
-// layer, among the dots. This is where it rests in each state, and where the
+// layer, on the grid paper. This is where it rests in each state, and where the
 // menu (which owns the open / closed state) tells the background it should be.
 
 // Beside the progress strip when the menu is folded away.

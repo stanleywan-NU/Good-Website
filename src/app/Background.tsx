@@ -1,21 +1,17 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { MENU_LINE_X, spineLive, spineTarget, STRIP_LINE_X } from "./spineLayout";
+import { MENU_LINE_X, spineLive, spineTarget } from "./spineLayout";
 
 // The page background, and the layer the menu's line lives in: a sheet of
 // notebook paper. A fill in the current backdrop color (it eases from one
 // project's color to the next), a square grid on top, and the line itself,
 // which is the page's margin. Nothing here reacts to the cursor.
 //
-// The grid's columns hang from the line like a curtain. When the line slides out
-// to the menu, or back to the strip, they all move with it, evenly. The line
-// picks up speed, hits its stop and bounces off it, and that hit is what makes
-// the ripple: the columns still have their momentum, so a jolt crosses the
-// screen, out from the line after it opens and back in toward the line after it
-// closes. The columns squeeze together and let go, thickening a little as it
-// passes through them. The line is straight and solid, and nothing is ever drawn
-// to the left of it.
+// When the line slides out to the menu, or back to the strip, the whole sheet
+// goes with it: the grid's columns here, and everything written on the page,
+// which follows through --sheet-x (see .sheet in globals.css). The line is
+// straight and solid, and nothing is ever drawn to the left of it.
 
 const GRID_SPACING = 28;
 const LINE_OPACITY_LIGHT = 0.11;
@@ -27,59 +23,18 @@ const COLOR_RATE = 8;
 // The line.
 const LINE_WIDTH = 2.6;
 const OVERSHOOT = 6; // it runs this far past the top and bottom so it fills the whole height
-// Short enough to arrive with a thud, but not so fast that the grid moves
-// close to half a space per frame, which looks like flicker instead of motion.
+// How long the sheet takes to slide.
 const SLIDE_MS = 600;
-// The distance between the two places the line rests, for scaling the jolt: a
-// shorter trip arrives slower, so it hits softer.
-const FULL_TRIP = MENU_LINE_X - STRIP_LINE_X;
 const GROW_DELAY = 200;
 const GROW_MS = 1100;
 
-// The curtain: the first column hangs this far from the line, and no column can
-// be pushed closer to it than EDGE.
+// How far from the line the first column is.
 const FIRST_GAP = GRID_SPACING / 2;
-const EDGE = 4;
-
-// The bounce: the line hits its stop, springs back the way it came, hops once
-// more and settles. The grid hangs from it, so it bounces with it.
-const RECOIL = 18; // px of the first hop, after a full trip
-const RECOIL_FIRST = 0.18; // seconds
-const RECOIL_SECOND = 0.12; // seconds
-const RECOIL_SECOND_SIZE = 0.3; // as a share of the first
-
-// The ripple: the jolt from the line stopping. Each column swings on the way the
-// line was going, rebounds a little and settles. After opening it starts at the
-// line and runs right; after closing it starts at the right edge and runs left.
-const RIPPLE_SPEED = 2000; // px per second the jolt travels
-const RIPPLE_SHIFT = 46; // sets the size of the swing (a column gets about 60% of it)
-const RIPPLE_PEAK = 28; // px of the biggest swing, where the swell is strongest
-const RIPPLE_PERIOD = 0.36; // seconds for one swing out and back
-const RIPPLE_DECAY = 0.2; // seconds for the swinging to die down
-const RIPPLE_ATTACK = 0.03; // seconds to get moving, so a column never snaps
-// How much the grid's columns thicken and darken at the peak.
-const SWELL_LINE_WIDTH = 0.8;
-const SWELL_LINE_OPACITY = 0.3;
-
-// Where a column is in its swing, `t` seconds after the jolt reaches it.
-function swing(t: number) {
-  if (t <= 0) return 0;
-  const wave = Math.sin((t / RIPPLE_PERIOD) * Math.PI * 2) * Math.exp(-t / RIPPLE_DECAY);
-  return wave * (1 - Math.exp(-t / RIPPLE_ATTACK));
-}
-
-// How far back from its stop the line is, `t` seconds after hitting it (1 at
-// the top of the first hop).
-function recoil(t: number) {
-  if (t < RECOIL_FIRST) return Math.sin((t / RECOIL_FIRST) * Math.PI);
-  if (t < RECOIL_FIRST + RECOIL_SECOND) return RECOIL_SECOND_SIZE * Math.sin(((t - RECOIL_FIRST) / RECOIL_SECOND) * Math.PI);
-  return 0;
-}
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 const easeInOut = (t: number) => -(Math.cos(Math.PI * t) - 1) / 2;
-// Starts gently and is at full speed when it gets there.
-const easeIn = (t: number) => 1 - Math.cos((t * Math.PI) / 2);
+// The slide: gentle at both ends, so the words on the page can be followed.
+const easeSlide = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
 function hexToRgb(hex: string): [number, number, number] {
   const h = hex.replace("#", "");
@@ -116,15 +71,15 @@ export default function Background({ color, fg, isDark }: { color: string; fg: s
     let raf = 0;
     let last = performance.now();
 
-    // The line, and any ripples still crossing the screen.
+    // The line.
     let lineX: number | null = null;
     let slideFrom = 0;
     let slideTo = 0;
     let slideStart = 0;
     let lineBorn = 0;
-    let ripples: { born: number; push: number }[] = [];
-    // The last time the line hit its stop, for the bounce.
-    let hit = { born: 0, push: 0 };
+    // How far the written page has been moved.
+    let sheetX = 0;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     // Where the first column and row sit, so the squares are centered. With no
     // line (a phone) the columns start from here.
     let plainStartX = 0;
@@ -171,70 +126,36 @@ export default function Background({ color, fg, isDark }: { color: string; fg: s
           slideStart = now;
         }
         if (slideStart) {
-          const progress = clamp01((now - slideStart) / SLIDE_MS);
-          lineX = slideFrom + (slideTo - slideFrom) * easeIn(progress);
-          if (progress === 1) {
-            // It has just stopped: this is the slam.
-            const trip = slideTo - slideFrom;
-            hit = { born: slideStart + SLIDE_MS, push: Math.sign(trip) * Math.min(1, Math.abs(trip) / FULL_TRIP) };
-            ripples.push(hit);
-            slideStart = 0;
-          }
-        } else {
-          lineX = slideTo - hit.push * RECOIL * recoil((now - hit.born) / 1000);
+          const progress = still ? 1 : clamp01((now - slideStart) / SLIDE_MS);
+          lineX = slideFrom + (slideTo - slideFrom) * easeSlide(progress);
+          if (progress === 1) slideStart = 0;
         }
       }
 
       spineLive.x = lineX;
-
-      // A ripple is dropped once it has crossed the screen and settled.
-      const lasts = width / RIPPLE_SPEED + RIPPLE_DECAY * 6;
-      ripples = lineX === null ? [] : ripples.filter((r) => (now - r.born) / 1000 < lasts);
+      // The writing keeps the same distance from the line as when the menu is open.
+      const shift = lineX === null ? 0 : lineX - MENU_LINE_X;
+      if (shift !== sheetX) {
+        sheetX = shift;
+        document.documentElement.style.setProperty("--sheet-x", `${shift.toFixed(2)}px`);
+      }
       const origin = lineX === null ? plainStartX : lineX + FIRST_GAP;
 
       // --- the grid ----------------------------------------------------------
-      const opacity = darkRef.current ? LINE_OPACITY_DARK : LINE_OPACITY_LIGHT;
+      ctx.globalAlpha = darkRef.current ? LINE_OPACITY_DARK : LINE_OPACITY_LIGHT;
       ctx.strokeStyle = fgRef.current;
-      ctx.save();
-      // Nothing is ever drawn left of the line.
-      if (lineX !== null) {
-        ctx.beginPath();
-        ctx.rect(lineX, 0, width - lineX, height);
-        ctx.clip();
-      }
-      ctx.globalAlpha = opacity;
       ctx.lineWidth = GRID_LINE_WIDTH;
       ctx.beginPath();
+      // Nothing is ever drawn left of the line.
       for (let y = firstY; y <= height; y += GRID_SPACING) {
         ctx.moveTo(lineX ?? 0, y);
         ctx.lineTo(width, y);
       }
-      ctx.stroke();
-      // The columns are drawn one at a time, so the ripple can move and thicken
-      // each as it passes.
-      for (let x = origin; x <= width + GRID_SPACING * 2; x += GRID_SPACING) {
-        let shift = 0;
-        if (lineX !== null) {
-          for (const ripple of ripples) {
-            const distance = ripple.push > 0 ? x - lineX : width - x;
-            const since = (now - ripple.born) / 1000 - Math.max(0, distance) / RIPPLE_SPEED;
-            shift += ripple.push * RIPPLE_SHIFT * swing(since);
-          }
-        }
-        const swell = Math.min(1, Math.abs(shift) / RIPPLE_PEAK);
-        // Toward the line, a column slows as it gets close and never reaches it.
-        if (lineX !== null && shift < 0) {
-          const room = Math.max(1, x - lineX - EDGE);
-          shift = -room * (1 - Math.exp(shift / room));
-        }
-        ctx.globalAlpha = opacity + SWELL_LINE_OPACITY * swell;
-        ctx.lineWidth = GRID_LINE_WIDTH + SWELL_LINE_WIDTH * swell;
-        ctx.beginPath();
-        ctx.moveTo(x + shift, 0);
-        ctx.lineTo(x + shift, height);
-        ctx.stroke();
+      for (let x = origin; x <= width; x += GRID_SPACING) {
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, height);
       }
-      ctx.restore();
+      ctx.stroke();
 
       // --- the line, among the grid -------------------------------------------
       if (lineX !== null) {
@@ -261,6 +182,7 @@ export default function Background({ color, fg, isDark }: { color: string; fg: s
     return () => {
       window.removeEventListener("resize", resize);
       cancelAnimationFrame(raf);
+      document.documentElement.style.removeProperty("--sheet-x");
     };
   }, []);
 

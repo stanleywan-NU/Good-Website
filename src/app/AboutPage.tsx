@@ -27,7 +27,7 @@ export default function AboutPage() {
             style={{ backgroundColor: isDark ? ACCENT_BLUE_DARK : ACCENT_BLUE }}
           />
           <h1 className="relative m-0 max-w-[900px] text-balance text-[clamp(40px,6.6vw,92px)] leading-[1.1] font-bold">
-            I&apos;m Stanley. I observe problems closely and design solutions that last.
+            I&apos;m Stanley. I&nbsp;observe problems closely and design solutions that last.
           </h1>
           <div className="relative mt-14 flex items-center gap-3 text-xs font-semibold tracking-[0.16em] uppercase opacity-70">
             <span className="scroll-hint block h-10 w-px bg-current" />

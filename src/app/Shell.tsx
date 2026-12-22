@@ -914,14 +914,19 @@ function Cursor({ color }: { color: string }) {
       </svg>
       <div ref={rootRef} aria-hidden className="pointer-events-none fixed top-0 left-0 z-[9999]" style={{ opacity: 0, transformOrigin: "0 0" }}>
         <svg width="1" height="1" className="absolute top-0 left-0 overflow-visible" strokeLinejoin="round" strokeLinecap="round">
+          {/* An ordinary yellow pencil, its point on the pointer. */}
           <g ref={pencilRef}>
             <g transform="rotate(45)">
-              <path d="M0 0L-7 -15V-44Q-7 -49 -2 -49H2Q7 -49 7 -44V-15Z" fill="none" stroke="#fffaf0" strokeWidth="5" />
-              <g stroke={INK} strokeWidth="1.8">
-                <path d="M0 0L-7 -15H7Z" fill="#f4d9ae" />
+              <path d="M0 0L-7 -15V-50Q-7 -54 -3 -54H3Q7 -54 7 -50V-15Z" fill="none" stroke="#fffaf0" strokeWidth="5" />
+              <g stroke={INK} strokeWidth="1.6">
+                <path d="M0 0L-7 -15Q-4.7 -12.5 -2.3 -15Q0 -12.5 2.3 -15Q4.7 -12.5 7 -15Z" fill="#f4d9ae" />
                 <path d="M0 0L-2.6 -5.6H2.6Z" fill={INK} />
-                <path d="M-7 -15H7V-40H-7Z" fill={ACCENT_BLUE} />
-                <path d="M-7 -40V-44Q-7 -49 -2 -49H2Q7 -49 7 -44V-40Z" fill="#f4bcd3" />
+                <path d="M-7 -15Q-4.7 -12.5 -2.3 -15Q0 -12.5 2.3 -15Q4.7 -12.5 7 -15V-40H-7Z" fill="#f8c630" />
+                {/* The lines down its flat sides. */}
+                <path d="M-2.3 -15V-40M2.3 -15V-40" strokeWidth="0.9" opacity="0.7" />
+                <path d="M-7 -40H7V-46H-7Z" fill="#cfd2d6" />
+                <path d="M-7 -42H7M-7 -44H7" strokeWidth="0.8" opacity="0.7" />
+                <path d="M-7 -46V-50Q-7 -54 -3 -54H3Q7 -54 7 -50V-46Z" fill="#f29bb0" />
               </g>
             </g>
           </g>

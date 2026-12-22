@@ -84,11 +84,12 @@ export default function Doodle({ isDark }: { isDark: boolean }) {
       }
       ctx.save();
       ctx.translate(slid(), -window.scrollY);
-      ctx.strokeStyle = darkRef.current ? "#a8d4f5" : "#3f7fbd";
+      // Black pencil, or white on the dark page, where black wouldn't show.
+      ctx.strokeStyle = darkRef.current ? "#ffffff" : "#000000";
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
       for (const points of strokes) {
-        // Twice over, the second pass light, the way a colored pencil looks.
+        // Twice over, the second pass light, the way a pencil line looks.
         ctx.globalAlpha = 0.9 * alpha;
         ctx.lineWidth = 3;
         trace(points, 0);

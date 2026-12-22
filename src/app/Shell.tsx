@@ -82,13 +82,41 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const site = useMemo<Site>(() => ({ isDark, fg, bg, border, go }), [isDark, fg, bg, border, go]);
 
   // The new page is in: fade the curtain back out.
+  const [arriving, setArriving] = useState(false);
   const [seenPath, setSeenPath] = useState(pathname);
   if (seenPath !== pathname) {
     setSeenPath(pathname);
+    if (leaving) setArriving(true);
     setLeaving(false);
     setStage(null);
     setBackdrop(null);
   }
+
+  useEffect(() => {
+    if (!arriving) return;
+    const done = window.setTimeout(() => setArriving(false), CURTAIN_MS);
+    return () => window.clearTimeout(done);
+  }, [arriving]);
+
+  // While one page is turning into the next, nothing responds. The curtain
+  // takes the pointer, and this stops the things that listen to the whole
+  // window (scrolling, keys, the menu, doodling) before they hear anything.
+  const turning = leaving || arriving;
+  useEffect(() => {
+    if (!turning) return;
+    const swallow = (e: Event) => {
+      // Browser shortcuts, such as reload, still work.
+      if (e instanceof KeyboardEvent && (e.metaKey || e.ctrlKey)) return;
+      e.stopPropagation();
+      if (e.cancelable) e.preventDefault();
+    };
+    const kinds = ["wheel", "keydown", "touchstart", "touchmove", "pointerdown", "mousedown", "mousemove", "click"];
+    const options = { capture: true, passive: false };
+    for (const kind of kinds) window.addEventListener(kind, swallow, options);
+    return () => {
+      for (const kind of kinds) window.removeEventListener(kind, swallow, options);
+    };
+  }, [turning]);
 
   // How far down the page you are (0 to 1), and whether you've left the top.
   useEffect(() => {
@@ -218,8 +246,8 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         {/* The fade between pages. */}
         <div
           aria-hidden
-          className="pointer-events-none fixed inset-0 z-[60]"
-          style={{ backgroundColor: bg, opacity: leaving ? 1 : 0, transition: `opacity ${CURTAIN_MS}ms ease-out` }}
+          className="fixed inset-0 z-[60]"
+          style={{ backgroundColor: bg, opacity: leaving ? 1 : 0, pointerEvents: turning ? "auto" : "none", transition: `opacity ${CURTAIN_MS}ms ease-out` }}
         />
 
         <Cursor color={fg} />
@@ -776,6 +804,9 @@ function Cursor({ color }: { color: string }) {
     let down = false;
     let holding = false;
     let circled: Element | null = null;
+    // Set by a click: what was clicked, and where. No circle for that thing
+    // until the pointer has left it, nor for anything until the pointer moves.
+    let clicked: { el: Element; x: number; y: number } | null = null;
     let drawn = 0; // 0 to 1, how much of the loop is on the page
     let fade = 0;
     let last = performance.now();
@@ -792,6 +823,8 @@ function Cursor({ color }: { color: string }) {
       move(e);
       down = true;
       holding = e.target instanceof Element && !!e.target.closest('[data-cursor="grab"]');
+      const hit = e.target instanceof Element ? e.target.closest("[data-cursor-melt], a, button") : null;
+      clicked = hit ? { el: hit, x: e.clientX, y: e.clientY } : null;
     };
     const onUp = () => {
       down = false;
@@ -807,7 +840,12 @@ function Cursor({ color }: { color: string }) {
       // Looked up every frame, since things slide and fade under a still pointer.
       const under = seen && !outside ? document.elementFromPoint(at.x, at.y) : null;
       const grab = holding || !!under?.closest('[data-cursor="grab"]');
-      const link = grab || "drawing" in document.documentElement.dataset ? null : (under?.closest("[data-cursor-melt], a, button") ?? null);
+      let link = grab || "drawing" in document.documentElement.dataset ? null : (under?.closest("[data-cursor-melt], a, button") ?? null);
+      if (clicked) {
+        const moved = Math.hypot(at.x - clicked.x, at.y - clicked.y) > 6;
+        if (moved && under && !clicked.el.contains(under)) clicked = null;
+        else link = null;
+      }
 
       root.style.opacity = seen && !outside ? "1" : "0";
       root.style.transform = `translate(${at.x}px, ${at.y}px) scale(${down && !grab ? 0.88 : 1})`;

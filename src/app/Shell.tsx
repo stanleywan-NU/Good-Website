@@ -440,9 +440,9 @@ function Sidebar({
                   }
                   pageGo(row.href);
                 }}
-                className="group flex items-baseline gap-3 rounded-xl px-3 py-3 text-[19px] md:gap-4 md:py-3.5 md:text-[24px] font-bold tracking-[0.1em] uppercase opacity-70 transition-opacity hover:opacity-100 aria-[current=page]:opacity-100"
+                className="group flex items-baseline gap-3 rounded-xl px-3 py-2.5 text-[23px] md:gap-4 md:py-3 md:text-[29px] font-semibold opacity-70 transition-opacity hover:opacity-100 aria-[current=page]:opacity-100"
               >
-                <span className="text-[13px] font-medium tracking-[0.1em] opacity-60">{row.n}</span>
+                <span className="text-[14px] font-medium opacity-60">{row.n}</span>
                 <span className="underline-offset-[6px] group-aria-[current=page]:underline group-aria-[current=page]:decoration-2">
                   {row.label}
                 </span>
@@ -489,9 +489,9 @@ function Sidebar({
               target="_blank"
               rel="noopener noreferrer"
               data-cursor-melt
-              className="group flex items-baseline gap-3 rounded-xl px-3 py-3 text-[19px] md:gap-4 md:py-3.5 md:text-[24px] font-bold tracking-[0.1em] uppercase opacity-70 transition-opacity hover:opacity-100"
+              className="group flex items-baseline gap-3 rounded-xl px-3 py-2.5 text-[23px] md:gap-4 md:py-3 md:text-[29px] font-semibold opacity-70 transition-opacity hover:opacity-100"
             >
-              <span className="text-[13px] font-medium tracking-[0.1em] opacity-60">04</span>
+              <span className="text-[14px] font-medium opacity-60">04</span>
               <span>Resume ↗</span>
             </a>
           </li>

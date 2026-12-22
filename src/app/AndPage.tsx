@@ -18,7 +18,7 @@ export default function AndPage() {
       id: "intro",
       node: (
         <div className="w-full max-w-[1000px]">
-          <h1 className="m-0 text-[clamp(72px,14vw,200px)] leading-[0.9] font-bold tracking-tighter">And?</h1>
+          <h1 className="m-0 text-[clamp(72px,14vw,200px)] leading-[1] font-bold tracking-tight">And?</h1>
           <p className="m-0 mt-6 max-w-[520px] text-[clamp(20px,2.4vw,30px)] leading-snug font-medium">
             The rest of me, away from the screen.
           </p>
@@ -34,7 +34,7 @@ export default function AndPage() {
       node: (
         <div className="flex w-full max-w-[1000px] flex-col-reverse items-start gap-10 md:flex-row md:items-center md:justify-between">
           <div className="max-w-[520px]">
-            <h2 className="m-0 text-[clamp(52px,9vw,128px)] leading-[0.95] font-bold tracking-tighter">{t.word}</h2>
+            <h2 className="m-0 text-[clamp(52px,9vw,128px)] leading-[1] font-bold tracking-tight">{t.word}</h2>
             <p className="m-0 mt-5 text-[clamp(18px,2vw,26px)] leading-snug">{t.line}</p>
           </div>
           <div

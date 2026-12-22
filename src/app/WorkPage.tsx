@@ -18,8 +18,8 @@ export default function WorkPage() {
         // The ball plays on a layer in front of the words.
         <>
           <div className="relative flex w-full max-w-[860px] flex-col items-start">
-            <p className="m-0 text-[clamp(24px,3vw,40px)] font-semibold tracking-tight">Hi! I&apos;m Stanley.</p>
-            <h1 className="m-0 mt-3 text-[clamp(68px,min(11vw,18vh),168px)] leading-[0.88] font-bold tracking-tighter">
+            <p className="font-hand m-0 text-[clamp(24px,3vw,40px)] font-semibold">Hi! I&apos;m Stanley.</p>
+            <h1 className="m-0 mt-3 text-[clamp(68px,min(11vw,18vh),168px)] leading-[0.95] font-bold tracking-tight">
               Product
               <br />
               Designer
@@ -56,7 +56,7 @@ export default function WorkPage() {
             className="h-[84px] w-[84px] object-contain"
             style={{ filter: isDark ? "drop-shadow(0 1px 2px rgba(0,0,0,0.45))" : "none" }}
           />
-          <h2 className="m-0 text-[clamp(52px,9vw,120px)] leading-[0.95] font-bold tracking-tighter">{p.title}</h2>
+          <h2 className="m-0 text-[clamp(52px,9vw,120px)] leading-[1] font-bold tracking-tight">{p.title}</h2>
           <p className="m-0 max-w-[580px] text-[clamp(18px,2vw,26px)] leading-snug">{p.blurb}</p>
           <a
             href={`/${p.slug}`}

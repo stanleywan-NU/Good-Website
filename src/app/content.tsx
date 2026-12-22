@@ -556,7 +556,7 @@ export function SolsticeSun({ fg, borderColor, gap }: { fg: string; borderColor:
       <div className="flex min-w-0 flex-[2] flex-col justify-between self-stretch py-2">
         <div className="flex flex-col gap-2">
           <span className="text-5xl font-bold">Solstice</span>
-          <span className="text-base">A pavilion for the Perloff Hall courtyard, UCLA AUD summer program.</span>
+          <span className="font-sans text-base">A pavilion for the Perloff Hall courtyard, UCLA AUD summer program.</span>
         </div>
         <div className="flex flex-col gap-3">
           <span className="text-xs font-semibold tracking-[0.14em] uppercase opacity-70">Move the sun</span>
@@ -607,8 +607,8 @@ export function SolsticeSun({ fg, borderColor, gap }: { fg: string; borderColor:
               </g>
             </svg>
           </div>
-          <span className="text-lg leading-snug">{status}</span>
-          <span className="text-sm leading-snug opacity-80">
+          <span className="font-sans text-lg leading-snug">{status}</span>
+          <span className="font-sans text-sm leading-snug opacity-80">
             Only six of the original fourteen bent strips remain so sunlight can get through, and a mesh over half the
             structure makes the shaded, quieter half.
           </span>
@@ -675,7 +675,7 @@ export function GlodeskTour({ fg, borderColor, gap }: { fg: string; borderColor:
       <div className="flex min-w-0 flex-[2] flex-col justify-between self-stretch py-2">
         <div className="flex flex-col gap-2">
           <span className="text-5xl font-bold">Glodesk</span>
-          <span className="text-base">Reimagining workspaces across Northwestern.</span>
+          <span className="font-sans text-base">Reimagining workspaces across Northwestern.</span>
         </div>
         <div className="flex flex-col gap-3">
           <span className="text-xs font-semibold tracking-[0.14em] uppercase opacity-70">Tap a pin</span>
@@ -707,7 +707,7 @@ export function GlodeskTour({ fg, borderColor, gap }: { fg: string; borderColor:
               </button>
             ))}
           </div>
-          <span className="text-lg leading-snug">{GLODESK_PINS[active].text}</span>
+          <span className="font-sans text-lg leading-snug">{GLODESK_PINS[active].text}</span>
         </div>
       </div>
     </div>

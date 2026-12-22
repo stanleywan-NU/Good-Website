@@ -5,11 +5,11 @@ import { MENU_LINE_X, spineLive } from "./spineLayout";
 
 // Press and drag on the paper to doodle on it. The doodle is part of the page:
 // it scrolls with it and slides with the margin line. It sits under anything
-// printed or stuck on the page, and rubs itself out a few seconds after you
-// stop. Phones keep their swipes for scrolling.
+// printed or stuck on the page, and rubs itself out 2 seconds after you stop
+// drawing. Phones keep their swipes for scrolling.
 
-const FADE_AFTER = 4000; // ms of being left alone
-const FADE_MS = 800;
+const FADE_AFTER = 1500; // ms since the last bit of drawing
+const FADE_MS = 500;
 const START_AFTER = 4; // px of dragging before it counts, so a click leaves no mark
 
 // Things that already do something when you press or drag on them.
@@ -45,7 +45,7 @@ export default function Doodle({ isDark }: { isDark: boolean }) {
     const root = document.documentElement;
     let strokes: Point[][] = [];
     let pen: { id: number; from: Point; stroke: Point[] | null } | null = null;
-    let touched = 0; // when the paper was last touched
+    let drawnAt = 0; // when something was last drawn
     let scene: string | null = null;
     let raf = 0;
 
@@ -74,7 +74,7 @@ export default function Doodle({ isDark }: { isDark: boolean }) {
     };
 
     const render = () => {
-      const idle = performance.now() - touched;
+      const idle = performance.now() - drawnAt;
       const alpha = pen?.stroke ? 1 : 1 - Math.min(1, Math.max(0, (idle - FADE_AFTER) / FADE_MS));
       ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
       if (alpha <= 0) strokes = [];
@@ -100,8 +100,9 @@ export default function Doodle({ isDark }: { isDark: boolean }) {
       raf = requestAnimationFrame(render);
     };
 
+    // Only drawing holds the timer off: pressing anything else leaves it running.
     const down = (e: PointerEvent) => {
-      touched = performance.now();
+      if (pen) up(); // in case the last release was never heard
       if (e.pointerType === "touch" || !startsOnPaper(e)) return;
       pen = { id: e.pointerId, from: onPaper(e), stroke: null };
     };
@@ -110,7 +111,7 @@ export default function Doodle({ isDark }: { isDark: boolean }) {
       if (startsOnPaper(e)) e.preventDefault();
     };
     const up = () => {
-      if (pen?.stroke) touched = performance.now();
+      if (pen?.stroke) drawnAt = performance.now();
       pen = null;
       delete root.dataset.drawing;
     };
@@ -125,7 +126,7 @@ export default function Doodle({ isDark }: { isDark: boolean }) {
         root.dataset.drawing = ""; // read by the menu and the cursor
       }
       pen.stroke.push(at);
-      touched = performance.now();
+      drawnAt = performance.now();
       if (!raf) raf = requestAnimationFrame(render);
     };
     // Turning to another screen leaves the doodle behind.
@@ -133,7 +134,7 @@ export default function Doodle({ isDark }: { isDark: boolean }) {
       const next = (e as CustomEvent<{ id: string } | null>).detail?.id ?? null;
       if (scene !== null && next !== scene) {
         up();
-        touched = performance.now() - FADE_AFTER;
+        drawnAt = performance.now() - FADE_AFTER;
       }
       scene = next;
     };

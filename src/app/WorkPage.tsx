@@ -5,11 +5,38 @@ import ScrollStage, { type StageScene } from "./ScrollStage";
 import { useSite } from "./Shell";
 import { PROJECTS } from "./projects";
 import Ball from "./Ball";
-import { pastel } from "./theme";
+import { ACCENT_BLUE, ACCENT_BLUE_DARK, pastel } from "./theme";
+
+// A word with a colored-pencil line under it, which draws itself as the page
+// opens. It sits behind the letters, so a tail like the g's crosses over it.
+function Underlined({ children, stroke, delay }: { children: string; stroke: string; delay: number }) {
+  return (
+    <span className="relative inline-block">
+      {children}
+      <svg
+        aria-hidden
+        viewBox="0 0 300 20"
+        preserveAspectRatio="none"
+        className="underline-draw absolute top-[0.9em] left-0 -z-10 h-[0.13em] w-full overflow-visible"
+        style={{ animationDelay: `${delay}ms` }}
+      >
+        <path
+          d="M4 13C62 7 138 5 296 8M38 17C112 12 196 11 270 13"
+          fill="none"
+          stroke={stroke}
+          strokeLinecap="round"
+          vectorEffect="non-scaling-stroke"
+          style={{ strokeWidth: "0.045em" }}
+        />
+      </svg>
+    </span>
+  );
+}
 
 // The Work page: a short introduction, then one scene per project.
 export default function WorkPage() {
   const { isDark, go, border } = useSite();
+  const underline = isDark ? ACCENT_BLUE_DARK : ACCENT_BLUE;
 
   const scenes: StageScene[] = [
     {
@@ -20,11 +47,11 @@ export default function WorkPage() {
           <div className="sheet relative flex w-full max-w-[860px] flex-col items-start">
             <p className="font-hand m-0 text-[clamp(24px,3vw,40px)] font-semibold">Hi! I&apos;m Stanley.</p>
             <h1 className="m-0 mt-3 text-[clamp(68px,min(11vw,18vh),168px)] leading-[0.95] font-bold tracking-tight">
-              Product
+              <Underlined stroke={underline} delay={500}>Product</Underlined>
               <br />
-              Designer
+              <Underlined stroke={underline} delay={950}>Designer</Underlined>
             </h1>
-            <p className="m-0 mt-8 max-w-[600px] text-[clamp(19px,2.1vw,28px)] leading-snug font-medium text-balance">
+            <p className="font-hand m-0 mt-8 max-w-[600px] text-[clamp(19px,2.1vw,28px)] leading-snug font-medium text-balance">
               Making sense of complex problems with interactive, adaptable solutions.
             </p>
             <div className="mt-14 flex items-center gap-3 text-xs font-semibold tracking-[0.16em] uppercase opacity-70">

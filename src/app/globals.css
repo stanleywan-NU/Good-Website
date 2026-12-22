@@ -192,6 +192,19 @@ html::-webkit-scrollbar {
   translate: var(--sheet-x, 0px) 0;
 }
 
+/* A pencil underline being drawn, left to right. */
+@keyframes underline-draw {
+  from {
+    clip-path: inset(-100% 100% -100% -5%);
+  }
+  to {
+    clip-path: inset(-100% -5% -100% -5%);
+  }
+}
+.underline-draw {
+  animation: underline-draw 450ms ease-in-out both;
+}
+
 /* A page's first fade-in on load. */
 @keyframes page-fade-in {
   from {
@@ -263,6 +276,7 @@ button:focus-visible .logo-stroke {
 @media (prefers-reduced-motion: reduce) {
   .scroll-hint,
   .circle-in,
+  .underline-draw,
   button:hover .logo-stroke,
   button:focus-visible .logo-stroke,
   .page-fade-in {

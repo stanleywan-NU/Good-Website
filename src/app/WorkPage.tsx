@@ -15,13 +15,12 @@ export default function WorkPage() {
     {
       id: "intro",
       node: (
-        <div className="relative w-full max-w-[1000px]">
-          <div aria-hidden className="circle-in absolute -top-[175px] right-0 w-[190px] md:-top-[12%] md:-right-[5%] md:w-[clamp(250px,39vw,500px)]">
-            <Globe isDark={isDark} />
-          </div>
-          <div className="relative flex flex-col">
+        // The words and the globe sit side by side and never overlap; where
+        // there isn't width for that, the globe goes above the words.
+        <div className="flex w-full max-w-[1120px] flex-col-reverse gap-6 xl:flex-row xl:items-center xl:justify-between xl:gap-10">
+          <div className="relative flex shrink-0 flex-col">
             <p className="m-0 text-[clamp(24px,3vw,40px)] font-semibold tracking-tight">Hi! I&apos;m Stanley.</p>
-            <h1 className="m-0 mt-3 text-[clamp(68px,12.5vw,176px)] leading-[0.88] font-bold tracking-tighter">
+            <h1 className="m-0 mt-3 text-[clamp(68px,10vw,150px)] leading-[0.88] font-bold tracking-tighter">
               Product
               <br />
               Designer
@@ -33,6 +32,12 @@ export default function WorkPage() {
               <span className="scroll-hint block h-10 w-px bg-current" />
               Scroll
             </div>
+          </div>
+          <div
+            aria-hidden
+            className="circle-in mb-6 w-[clamp(160px,22vw,240px)] self-end xl:mb-0 xl:w-[clamp(250px,25vw,420px)] xl:self-center"
+          >
+            <Globe isDark={isDark} />
           </div>
         </div>
       ),

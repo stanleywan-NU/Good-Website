@@ -1,6 +1,7 @@
 "use client";
 
 import ScrollStage, { type StageScene } from "./ScrollStage";
+import ScrollCue from "./ScrollCue";
 import { ABOUT_SECTIONS } from "./content";
 import { useSite } from "./Shell";
 import { ACCENT_BLUE, ACCENT_BLUE_DARK } from "./theme";
@@ -29,10 +30,7 @@ export default function AboutPage() {
           <h1 className="relative m-0 max-w-[900px] text-balance text-[clamp(40px,6.6vw,92px)] leading-[1.1] font-bold">
             I&apos;m Stanley. I&nbsp;observe problems closely and design solutions that last.
           </h1>
-          <div className="relative mt-14 flex items-center gap-3 text-xs font-semibold tracking-[0.16em] uppercase opacity-70">
-            <span className="scroll-hint block h-10 w-px bg-current" />
-            Scroll
-          </div>
+          <ScrollCue />
         </div>
       ),
     },
@@ -43,7 +41,7 @@ export default function AboutPage() {
           <h2 className="m-0 mb-10 text-[clamp(44px,7vw,96px)] leading-[1.05] font-bold tracking-tight">{section.title}</h2>
           <ul className="m-0 flex list-none flex-col gap-6 p-0">
             {section.items.map((item, i) => (
-              <li key={i} className="border-t border-current/30 pt-5 font-sans text-[clamp(18px,2vw,26px)] leading-snug">
+              <li key={i} className="pen-rule pt-5 font-sans text-[clamp(18px,2vw,26px)] leading-snug">
                 {item}
               </li>
             ))}

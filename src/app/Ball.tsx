@@ -7,8 +7,7 @@ import { ACCENT_BLUE, ACCENT_BLUE_DARK, INK } from "./theme";
 // A balled-up page of blue notebook paper you can grab and throw. It has one
 // rule about layers: it's always in front of everything on the page. The only
 // things it bounces off are the edges of the screen and the menu's line, which
-// it never crosses. Left alone it hops back to its spot in the bottom right
-// corner and keeps hopping there, below the words.
+// it never crosses. It has no home: it stays wherever you leave it.
 
 const GRAVITY = 2400; // px/s²
 const BOUNCE = 0.72; // share of the speed kept after hitting something
@@ -16,9 +15,10 @@ const SETTLE = 110; // px/s: a slower bounce than this just comes to rest
 const AIR = 0.15; // drag in the air, per second
 const ROLL = 2.4; // friction while rolling, per second
 const MAX_THROW = 4200; // px/s
-const HOP_HEIGHT = 42; // px, the little hop while it sits at its spot
-const HOP_EVERY = 1.1; // s of rest between hops
-const RETURN_AFTER = 2.6; // s of rest elsewhere before it jumps back
+
+// Where it was last, as shares of the screen, so it's still there if you leave
+// the page and come back.
+let lastSeen: { x: number; y: number; angle: number } | null = null;
 
 type Side = "top" | "bottom" | "left" | "right";
 const ORIGIN: Record<Side, string> = { top: "50% 0%", bottom: "50% 100%", left: "0% 50%", right: "100% 50%" };
@@ -63,8 +63,6 @@ export default function Ball({ isDark }: { isDark: boolean }) {
     let vy = 0;
     let placed = false;
     let resting = false;
-    let restFor = 0;
-    let homing = false; // on its way back to its spot
     let lastWall = 0;
     let angle = 0; // how far it has tumbled, in radians
     // The squash after a knock: how much, how long ago, and against which side.
@@ -87,27 +85,11 @@ export default function Ball({ isDark }: { isDark: boolean }) {
     };
     type World = ReturnType<typeof world>;
 
-    // Its spot: the bottom right corner.
-    const home = (w: World) => ({ x: w.right - d, y: w.floor - d / 2 });
-
     const knock = (speed: number, side: Side) => {
       if (speed < 160) return;
       squash = Math.min(0.26, speed / 4200);
       since = 0;
       skin.style.transformOrigin = ORIGIN[side];
-    };
-
-    // Jumps from wherever it is to its spot in one arc.
-    const leapHome = (w: World) => {
-      const to = home(w);
-      const apex = Math.max(d / 2, Math.min(y, to.y) - 90);
-      const up = Math.sqrt((2 * Math.max(0, y - apex)) / GRAVITY);
-      const down = Math.sqrt((2 * Math.max(0, to.y - apex)) / GRAVITY);
-      vy = -GRAVITY * up;
-      vx = (to.x - x) / Math.max(0.2, up + down);
-      resting = false;
-      restFor = 0;
-      homing = true;
     };
 
     const move = (dt: number, w: World) => {
@@ -120,22 +102,14 @@ export default function Ball({ isDark }: { isDark: boolean }) {
         x += vx * dt;
       } else {
         vy += GRAVITY * dt;
-        if (!homing) {
-          vx *= Math.exp(-AIR * dt);
-          vy *= Math.exp(-AIR * dt);
-        }
+        vx *= Math.exp(-AIR * dt);
+        vy *= Math.exp(-AIR * dt);
         x += vx * dt;
         y += vy * dt;
 
         if (y + r >= w.floor) {
           y = w.floor - r;
           knock(vy, "bottom");
-          // Arriving from a leap, it stays put rather than skidding past.
-          if (homing) {
-            homing = false;
-            vx *= 0.05;
-            vy *= 0.6;
-          }
           vy = -vy * BOUNCE;
           vx *= 0.9;
           if (Math.abs(vy) < SETTLE) {
@@ -172,7 +146,6 @@ export default function Ball({ isDark }: { isDark: boolean }) {
             resting = false;
             knock(swept, "left");
           }
-          homing = false;
         }
       }
       lastWall = w.left;
@@ -205,12 +178,17 @@ export default function Ball({ isDark }: { isDark: boolean }) {
       const w = world();
 
       if (!placed) {
-        // It drops in from above onto its spot.
-        const to = home(w);
-        x = to.x;
-        y = still ? to.y : -d;
         lastWall = w.left;
-        resting = still;
+        if (lastSeen) {
+          x = lastSeen.x * w.right;
+          y = lastSeen.y * w.floor;
+          angle = lastSeen.angle;
+        } else {
+          // The first time, it drops in near the bottom right corner.
+          x = w.right - d;
+          y = still ? w.floor - d / 2 : -d;
+          resting = still;
+        }
         placed = true;
         ball.style.opacity = "1";
       }
@@ -219,21 +197,9 @@ export default function Ball({ isDark }: { isDark: boolean }) {
         x = Math.max(w.left + d / 2, x);
       } else {
         for (let i = 0; i < 3; i++) move(dt / 3, w);
-        if (resting && Math.abs(vx) < 25 && !still) {
-          restFor += dt;
-          const to = home(w);
-          const atHome = Math.abs(x - to.x) < d * 0.6 && Math.abs(y - to.y) < 4;
-          if (atHome && restFor > HOP_EVERY) {
-            vy = -Math.sqrt(2 * GRAVITY * HOP_HEIGHT);
-            resting = false;
-            restFor = 0;
-          } else if (!atHome && restFor > RETURN_AFTER) {
-            leapHome(w);
-          }
-        } else if (!resting) {
-          restFor = 0;
-        }
       }
+      // Not while it's still dropping in.
+      if (y > 0) lastSeen = { x: x / w.right, y: y / w.floor, angle };
       draw(dt);
     };
 
@@ -250,8 +216,6 @@ export default function Ball({ isDark }: { isDark: boolean }) {
       vx = 0;
       vy = 0;
       resting = false;
-      homing = false;
-      restFor = 0;
     };
     const onMove = (e: PointerEvent) => {
       if (!held || e.pointerId !== held.id) return;

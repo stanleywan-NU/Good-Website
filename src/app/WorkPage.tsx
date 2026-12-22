@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import ScrollStage, { type StageScene } from "./ScrollStage";
+import ScrollCue from "./ScrollCue";
 import { useSite } from "./Shell";
 import { PROJECTS } from "./projects";
 import Ball from "./Ball";
@@ -54,10 +55,7 @@ export default function WorkPage() {
             <p className="font-hand m-0 mt-8 max-w-[600px] text-[clamp(19px,2.1vw,28px)] leading-snug font-medium text-balance">
               Making sense of complex problems with interactive, adaptable solutions.
             </p>
-            <div className="mt-14 flex items-center gap-3 text-xs font-semibold tracking-[0.16em] uppercase opacity-70">
-              <span className="scroll-hint block h-10 w-px bg-current" />
-              Scroll
-            </div>
+            <ScrollCue />
           </div>
           <Ball isDark={isDark} />
         </>

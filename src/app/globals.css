@@ -251,30 +251,50 @@ button:focus-visible .logo-stroke {
   animation: circle-in 1100ms cubic-bezier(0.22, 1, 0.36, 1) 150ms both;
 }
 
-/* The little line above "Scroll" slides down and fades, over and over. */
-@keyframes scroll-hint {
-  0% {
-    transform: scaleY(0);
-    transform-origin: top;
+/* The arrow beside "Scroll" nudges downward, over and over. */
+@keyframes scroll-nudge {
+  0%,
+  100% {
+    transform: translateY(-4px);
   }
   50% {
-    transform: scaleY(1);
-    transform-origin: top;
-  }
-  51% {
-    transform: scaleY(1);
-    transform-origin: bottom;
-  }
-  100% {
-    transform: scaleY(0);
-    transform-origin: bottom;
+    transform: translateY(7px);
   }
 }
-.scroll-hint {
-  animation: scroll-hint 1800ms ease-in-out infinite;
+.scroll-nudge {
+  animation: scroll-nudge 1300ms ease-in-out infinite;
 }
+
+/* Lines drawn by hand rather than ruled. The strokes themselves come from
+   Shell.tsx, in ink or in white to suit light and dark mode. A link gets one
+   under every line it wraps onto. */
+a.underline,
+.pen-underline {
+  text-decoration: none;
+  background: var(--pen-line) no-repeat left bottom / 100% 7px;
+  padding-bottom: 3px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+/* The one under the current page in the menu is drawn when you arrive. */
+.pen-underline {
+  padding-bottom: 6px;
+  background-size: 100% 10px;
+  animation: pen-underline 450ms ease-in-out both;
+}
+@keyframes pen-underline {
+  from {
+    background-size: 0% 10px;
+  }
+}
+/* A dividing line across the page. */
+.pen-rule {
+  background: var(--pen-rule) no-repeat left top / 100% 7px;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .scroll-hint,
+  .scroll-nudge,
+  .pen-underline,
   .circle-in,
   .underline-draw,
   button:hover .logo-stroke,

@@ -176,7 +176,15 @@ export default function Shell({ children }: { children: React.ReactNode }) {
     <SiteContext.Provider value={site}>
       <div
         className="relative min-h-screen"
-        style={{ backgroundColor: backdrop ?? bg, color: fg }}
+        style={
+          {
+            backgroundColor: backdrop ?? bg,
+            color: fg,
+            "--pen-line": penStroke(UNDER_PATH, "0 0 200 10", isDark ? WHITE : INK, 2),
+            "--pen-rule": penStroke(RULE_PATH, "0 0 400 7", isDark ? WHITE : INK, 1.6, 0.4),
+            "--pen-down": penStroke(DOWN_PATH, "0 0 10 400", isDark ? WHITE : INK, 2.6, 0.65),
+          } as React.CSSProperties
+        }
       >
         <Background color={backdrop ?? bg} fg={fg} isDark={isDark} />
         <div className="relative z-10">{children}</div>
@@ -197,19 +205,10 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           data-cursor-melt
           aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
           onClick={toggleTheme}
-          className="fixed bottom-6 left-6 z-50 flex h-12 w-12 items-center justify-center rounded-full border-[3px] p-0 transition-transform duration-200 hover:scale-[1.12]"
-          style={{ borderColor: border, backgroundColor: bg, color: fg }}
+          className="fixed bottom-5 left-5 z-50 flex h-14 w-14 items-center justify-center p-0 transition-transform duration-200 hover:scale-[1.12]"
+          style={{ color: fg }}
         >
-          {isDark ? (
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={fg} strokeWidth="2" strokeLinecap="round">
-              <circle cx="12" cy="12" r="4" />
-              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
-            </svg>
-          ) : (
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={fg} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-            </svg>
-          )}
+          <ThemeDoodle isDark={isDark} />
         </button>
 
         <Sidebar pathname={pathname} progress={shownProgress} scrolled={shownScrolled} scene={scene} site={site} />
@@ -229,6 +228,39 @@ export default function Shell({ children }: { children: React.ReactNode }) {
 
 // The logo: an S written in one pen stroke, like the progress squiggle, over a
 // small baby blue circle. Pointing at it writes the S again.
+// A pen stroke as a picture that stretches to any length without the pen
+// getting thicker.
+function penStroke(d: string, box: string, color: string, width: number, opacity = 1) {
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='${box}' preserveAspectRatio='none'><path d='${d}' fill='none' stroke='${color}' stroke-width='${width}' stroke-opacity='${opacity}' stroke-linecap='round' vector-effect='non-scaling-stroke'/></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
+const UNDER_PATH = "M2 6C40 3 70 7 110 4.5S170 3 198 5M30 8C80 6.5 120 8.5 160 7";
+const RULE_PATH = "M2 4C50 2 90 6 140 3.5S240 5 300 3S370 5 398 3.5";
+const DOWN_PATH = "M5 2C3 50 7 90 4.5 140S3 240 5 300S3 370 4.5 398";
+
+// The light/dark button: a moon or a sun doodled in the margin, coloured in a
+// little off the lines.
+function ThemeDoodle({ isDark }: { isDark: boolean }) {
+  const blue = isDark ? ACCENT_BLUE_DARK : ACCENT_BLUE;
+  return (
+    <svg width="54" height="54" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      {isDark ? (
+        <>
+          <circle cx="26" cy="26" r="9" fill={blue} stroke="none" />
+          <path d="M24 14.5C31 13.5 35 19 34 25C33 31 27 35 21 33C15 31 13 24 16 19C18 16 22 14.5 27 15.5" />
+          <path d="M24 3.5L24.5 8M38 9L34.5 13M45 24L39.5 24.5M39 39L35 35M24 45L23.5 40M9 38.5L13 35M3 23.5L8.5 24M10 9.5L13.5 13" />
+        </>
+      ) : (
+        <>
+          <path d="M29 9C20 9 13 17 14 26C15 35 24 41 33 38C37 36 40 33 41 30C32 33 24 27 23 20C23 15 25 11 29 9Z" fill={blue} stroke="none" />
+          <path d="M26 6C16 6 8 14 8.5 24C9 34 17 41 27 41C33 41 38 37 40.5 31.5C31 34.5 21.5 29 20 20.5C19 14.5 21.5 9 26 6C27 5.5 28 5.5 29 6" />
+          <path d="M38 5C38.5 11 40 12.5 45 13C40 13.5 38.5 15 38 21C37.5 15 36 13.5 31 13C36 12.5 37.5 11 38 5Z" strokeWidth="1.8" />
+        </>
+      )}
+    </svg>
+  );
+}
+
 function LogoMark({ isDark }: { isDark: boolean }) {
   return (
     <svg width={LOGO_SIZE} height={LOGO_SIZE} viewBox="9 9 32 32" fill="none" className="block" aria-hidden>
@@ -439,7 +471,7 @@ function Sidebar({
                 className="group flex items-baseline gap-3 rounded-xl px-3 py-2.5 text-[23px] md:gap-4 md:py-3 md:text-[29px] font-semibold opacity-70 transition-opacity hover:opacity-100 aria-[current=page]:opacity-100"
               >
                 <span className="text-[14px] font-medium opacity-60">{row.n}</span>
-                <span className="underline-offset-[6px] group-aria-[current=page]:underline group-aria-[current=page]:decoration-2">
+                <span className={row.current ? "pen-underline" : undefined}>
                   {row.label}
                 </span>
               </a>

@@ -25,7 +25,7 @@ export function SideLabel({ text, children }: { text: string; children: React.Re
             {text}
           </span>
         </div>
-        <div className="absolute top-0 right-0 bottom-0 w-[3px] rounded-full" style={{ backgroundColor: "currentColor", opacity: 0.6 }} />
+        <div className="absolute top-0 -right-1 bottom-0 w-[10px]" style={{ background: "var(--pen-down) no-repeat center / 100% 100%" }} />
       </div>
       <h2 className="sr-only">{text}</h2>
       <div className="flex min-w-0 flex-1 flex-col gap-3">{children}</div>

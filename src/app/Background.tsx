@@ -6,12 +6,13 @@ import { MENU_LINE_X, spineLive, spineTarget } from "./spineLayout";
 // The page background, and the layer the menu's line lives in: a sheet of
 // notebook paper. A fill in the current backdrop color (it eases from one
 // project's color to the next), a square grid on top, and the line itself,
-// which is the page's margin. Nothing here reacts to the cursor.
+// which is the page's margin, drawn in by hand. Nothing here reacts to the
+// cursor.
 //
 // When the line slides out to the menu, or back to the strip, the whole sheet
 // goes with it: the grid's columns here, and everything written on the page,
-// which follows through --sheet-x (see .sheet in globals.css). The line is
-// straight and solid, and nothing is ever drawn to the left of it.
+// which follows through --sheet-x (see .sheet in globals.css). Nothing is ever
+// drawn to the left of the line.
 
 const GRID_SPACING = 28;
 const LINE_OPACITY_LIGHT = 0.11;
@@ -21,12 +22,22 @@ const GRID_LINE_WIDTH = 1;
 const COLOR_RATE = 8;
 
 // The line.
-const LINE_WIDTH = 2.6;
+const LINE_WIDTH = 2.4;
 const OVERSHOOT = 6; // it runs this far past the top and bottom so it fills the whole height
 // How long the sheet takes to slide.
 const SLIDE_MS = 600;
 const GROW_DELAY = 200;
 const GROW_MS = 1100;
+
+// How far the hand strays from straight, `y` px down the page. It depends only
+// on the height, so the line keeps its shape as it slides.
+const wander = (y: number, seed: number) =>
+  1.3 * Math.sin(y / 53 + seed) + 0.8 * Math.sin(y / 19 + seed * 2.7) + 0.45 * Math.sin(y / 7 + seed * 5.1);
+// The pen goes over it twice: once firmly, then a lighter second pass.
+const PASSES = [
+  { seed: 0.4, offset: 0, width: LINE_WIDTH, opacity: 0.75, lag: 0 },
+  { seed: 3.1, offset: 1.2, width: 1.1, opacity: 0.45, lag: 180 },
+];
 
 // How far from the line the first column is.
 const FIRST_GAP = GRID_SPACING / 2;
@@ -159,17 +170,24 @@ export default function Background({ color, fg, isDark }: { color: string; fg: s
 
       // --- the line, among the grid -------------------------------------------
       if (lineX !== null) {
-        const grow = easeInOut(clamp01((now - lineBorn - GROW_DELAY) / GROW_MS));
-        const centerY = height / 2;
-        const half = (height / 2 + OVERSHOOT) * grow;
-        if (half > 0) {
-          ctx.globalAlpha = 0.7;
-          ctx.strokeStyle = fgRef.current;
-          ctx.lineWidth = LINE_WIDTH;
-          ctx.lineCap = "round";
+        // Drawn from the top of the page to the bottom, like a pen stroke.
+        ctx.strokeStyle = fgRef.current;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        for (const pass of PASSES) {
+          const drawn = still ? 1 : easeInOut(clamp01((now - lineBorn - GROW_DELAY - pass.lag) / GROW_MS));
+          if (drawn <= 0) continue;
+          const end = -OVERSHOOT + (height + OVERSHOOT * 2) * drawn;
+          ctx.globalAlpha = pass.opacity;
+          ctx.lineWidth = pass.width;
           ctx.beginPath();
-          ctx.moveTo(lineX, centerY - half);
-          ctx.lineTo(lineX, centerY + half);
+          for (let y = -OVERSHOOT; ; y += 6) {
+            const at = Math.min(y, end);
+            const x = lineX + pass.offset + wander(at, pass.seed);
+            if (y === -OVERSHOOT) ctx.moveTo(x, at);
+            else ctx.lineTo(x, at);
+            if (at === end) break;
+          }
           ctx.stroke();
         }
       }

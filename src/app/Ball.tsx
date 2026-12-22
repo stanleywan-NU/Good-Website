@@ -277,7 +277,7 @@ export default function Ball({ isDark }: { isDark: boolean }) {
     <div ref={layerRef} aria-hidden className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
       <div
         ref={ballRef}
-        data-cursor-melt
+        data-cursor="grab"
         data-no-swipe
         onMouseDown={(e) => e.preventDefault()}
         className="pointer-events-auto absolute top-0 left-0 touch-none rounded-full opacity-0 select-none"

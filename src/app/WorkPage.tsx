@@ -5,7 +5,7 @@ import ScrollStage, { type StageScene } from "./ScrollStage";
 import { useSite } from "./Shell";
 import { PROJECTS } from "./projects";
 import Ball from "./Ball";
-import { ACCENT_BLUE_DARK, pastel } from "./theme";
+import { pastel } from "./theme";
 
 // A word with a colored-pencil line under it, which draws itself as the page
 // opens. It sits behind the letters, so a tail like the g's crosses over it.
@@ -83,8 +83,8 @@ function BubbleName({ name, isDark }: { name: string; isDark: boolean }) {
 // The Work page: a short introduction, then one scene per project.
 export default function WorkPage() {
   const { isDark, go, border } = useSite();
-  // A deeper blue than the logo's in light mode, so it stands off the paper.
-  const underline = isDark ? ACCENT_BLUE_DARK : "#6fb1e4";
+  // Marigold under the headline, so it stands apart from the blue name.
+  const underline = isDark ? "#d99a1f" : "#f2b330";
 
   const scenes: StageScene[] = [
     {

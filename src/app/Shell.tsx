@@ -9,7 +9,7 @@ import { PROJECTS } from "./projects";
 import { BG_DARK, BG_LIGHT, BLACK, INK, ACCENT_BLUE, ACCENT_BLUE_DARK, PROGRESS_TRACK, WHITE, pastel } from "./theme";
 
 // The frame around every page: the logo (top left), the light/dark button
-// (top right), the left sidebar that shrinks into a progress strip once you
+// (bottom left), the left sidebar that shrinks into a progress strip once you
 // scroll, the custom cursor, and the fade between pages.
 
 const REVEAL_DURATION = 1550;
@@ -201,16 +201,16 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           data-cursor-melt
           aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
           onClick={toggleTheme}
-          className="fixed top-5 right-6 z-50 flex h-9 w-9 items-center justify-center rounded-full border-[3px] p-0 transition-transform duration-200 hover:scale-[1.12]"
+          className="fixed bottom-6 left-6 z-50 flex h-12 w-12 items-center justify-center rounded-full border-[3px] p-0 transition-transform duration-200 hover:scale-[1.12]"
           style={{ borderColor: border, backgroundColor: bg, color: fg }}
         >
           {isDark ? (
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke={fg} strokeWidth="2" strokeLinecap="round">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={fg} strokeWidth="2" strokeLinecap="round">
               <circle cx="12" cy="12" r="4" />
               <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
             </svg>
           ) : (
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke={fg} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={fg} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
             </svg>
           )}
@@ -402,7 +402,9 @@ function Sidebar({
         }}
         className="fixed left-10 z-50 w-[260px]"
         style={{
-          top: "max(104px, calc(50% - 190px))",
+          // Centered, but moved up on a short window so that, with the projects
+          // listed, it stays clear of the light/dark button below it.
+          top: "min(max(104px, calc(50% - 190px)), max(76px, calc(100% - 560px)))",
           // On a phone it opens over the page, so it gets its own background.
           ...(narrow
             ? { backgroundColor: site.bg, border: `3px solid ${site.border}`, borderRadius: 18, padding: 10, left: 16, width: 230 }

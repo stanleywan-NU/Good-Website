@@ -205,6 +205,22 @@ html::-webkit-scrollbar {
   animation: underline-draw 450ms ease-in-out both;
 }
 
+/* A highlighter swiped across a word, left to right. */
+.highlight {
+  padding: 0 5px;
+  margin: 0 -2px;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  animation: highlight 450ms ease-in-out both;
+}
+@keyframes highlight {
+  from {
+    background-size: 0% 100%;
+  }
+}
+
 /* A page's first fade-in on load. */
 @keyframes page-fade-in {
   from {
@@ -297,6 +313,7 @@ a.underline,
   .pen-underline,
   .circle-in,
   .underline-draw,
+  .highlight,
   button:hover .logo-stroke,
   button:focus-visible .logo-stroke,
   .page-fade-in {

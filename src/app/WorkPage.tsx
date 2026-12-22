@@ -6,7 +6,7 @@ import ScrollCue from "./ScrollCue";
 import { useSite } from "./Shell";
 import { PROJECTS } from "./projects";
 import Ball from "./Ball";
-import { ACCENT_BLUE, ACCENT_BLUE_DARK, pastel } from "./theme";
+import { ACCENT_BLUE_DARK, pastel } from "./theme";
 
 // A word with a colored-pencil line under it, which draws itself as the page
 // opens. It sits behind the letters, so a tail like the g's crosses over it.
@@ -34,10 +34,26 @@ function Underlined({ children, stroke, delay }: { children: string; stroke: str
   );
 }
 
+// A word gone over with a pink highlighter, which swipes across as the page
+// opens. The pink is deeper in dark mode, so the white word stays readable.
+function Highlight({ children, isDark, delay }: { children: string; isDark: boolean; delay: number }) {
+  const [color, opacity] = isDark ? ["#c2527a", 0.85] : ["#f7a8b8", 0.75];
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 30' preserveAspectRatio='none'><path d='M3 6L96 4L99 11L97 25L60 27L4 26L1 19Z' fill='${color}' fill-opacity='${opacity}'/></svg>`;
+  return (
+    <em
+      className="highlight font-semibold not-italic"
+      style={{ backgroundImage: `url("data:image/svg+xml,${encodeURIComponent(svg)}")`, animationDelay: `${delay}ms` }}
+    >
+      {children}
+    </em>
+  );
+}
+
 // The Work page: a short introduction, then one scene per project.
 export default function WorkPage() {
   const { isDark, go, border } = useSite();
-  const underline = isDark ? ACCENT_BLUE_DARK : ACCENT_BLUE;
+  // A deeper blue than the logo's in light mode, so it stands off the paper.
+  const underline = isDark ? ACCENT_BLUE_DARK : "#6fb1e4";
 
   const scenes: StageScene[] = [
     {
@@ -53,7 +69,9 @@ export default function WorkPage() {
               <Underlined stroke={underline} delay={950}>Designer</Underlined>
             </h1>
             <p className="font-hand m-0 mt-8 max-w-[600px] text-[clamp(19px,2.1vw,28px)] leading-snug font-medium text-balance">
-              Making sense of complex problems with interactive, adaptable solutions.
+              Making sense of complex problems with{" "}
+              <Highlight isDark={isDark} delay={1400}>interactive</Highlight>,{" "}
+              <Highlight isDark={isDark} delay={1700}>adaptable</Highlight> solutions.
             </p>
             <ScrollCue />
           </div>

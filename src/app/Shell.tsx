@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { flushSync } from "react-dom";
 import { usePathname, useRouter } from "next/navigation";
 import Background from "./Background";
+import Doodle from "./Doodle";
 import { MENU_LINE_X, spineTarget, STRIP_LINE_X } from "./spineLayout";
 import { PROJECTS } from "./projects";
 import { BG_DARK, BG_LIGHT, BLACK, INK, ACCENT_BLUE, ACCENT_BLUE_DARK, PROGRESS_TRACK, WHITE, pastel } from "./theme";
@@ -187,6 +188,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         }
       >
         <Background color={backdrop ?? bg} fg={fg} isDark={isDark} />
+        <Doodle key={pathname} isDark={isDark} />
         <div className="relative z-10">{children}</div>
 
         <button
@@ -363,6 +365,8 @@ function Sidebar({
   useEffect(() => {
     if (narrow) return;
     const onMove = (e: MouseEvent) => {
+      // A doodle that wanders into the margin shouldn't pull the menu out.
+      if ("drawing" in document.documentElement.dataset) return;
       if (spineTarget.x !== null && e.clientX <= spineTarget.x + LINE_TOUCH) enter();
       else if (leaveTimer.current === null) leave();
     };
@@ -766,7 +770,7 @@ function Cursor({ color }: { color: string }) {
       // Looked up every frame, since things slide and fade under a still pointer.
       const under = seen && !outside ? document.elementFromPoint(at.x, at.y) : null;
       const grab = holding || !!under?.closest('[data-cursor="grab"]');
-      const link = grab ? null : (under?.closest("[data-cursor-melt], a, button") ?? null);
+      const link = grab || "drawing" in document.documentElement.dataset ? null : (under?.closest("[data-cursor-melt], a, button") ?? null);
 
       root.style.opacity = seen && !outside ? "1" : "0";
       root.style.transform = `translate(${at.x}px, ${at.y}px) scale(${down && !grab ? 0.88 : 1})`;

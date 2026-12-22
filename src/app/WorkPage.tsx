@@ -48,6 +48,38 @@ function Highlight({ children, isDark, delay }: { children: string; isDark: bool
   );
 }
 
+// A name doodled the way it goes on a notebook cover: fat letters outlined in
+// pen and coloured in with pencil strokes. They pop in one at a time, then
+// keep shifting a little, like a hand-drawn cartoon.
+function BubbleName({ name, isDark }: { name: string; isDark: boolean }) {
+  const [light, deep] = isDark ? ["#5f9cc4", "#3d6f94"] : ["#bddff5", "#6fb1e4"];
+  const fill = `repeating-linear-gradient(-55deg, ${light} 0 0.08em, ${deep} 0.08em 0.13em)`;
+  let n = 0;
+  return (
+    <>
+      <span className="sr-only">{name}</span>
+      <span aria-hidden className="flex flex-wrap gap-x-[0.38em]">
+        {name.split(" ").map((word) => (
+          <span key={word} className="flex gap-x-[0.07em] whitespace-nowrap">
+            {[...word].map((letter, i) => {
+              const at = n++;
+              return (
+                // Each letter starts on a different pose from its neighbours.
+                <span key={i} className="bubble-letter" style={{ animationDelay: `${250 + at * 70}ms, ${-(at % 3) * 0.6}s` }}>
+                  <span className="bubble-line">{letter}</span>
+                  <span className="bubble-fill" style={{ backgroundImage: fill }}>
+                    {letter}
+                  </span>
+                </span>
+              );
+            })}
+          </span>
+        ))}
+      </span>
+    </>
+  );
+}
+
 // The Work page: a short introduction, then one scene per project.
 export default function WorkPage() {
   const { isDark, go, border } = useSite();
@@ -61,7 +93,9 @@ export default function WorkPage() {
         // The ball plays on a layer in front of the words.
         <>
           <div className="sheet relative flex w-full max-w-[860px] flex-col items-start">
-            <p className="font-hand m-0 text-[clamp(24px,3vw,40px)] font-semibold">Hi! I&apos;m Stanley.</p>
+            <p className="font-hand m-0 text-[clamp(38px,min(6vw,10vh),80px)] leading-[1.2] font-extrabold">
+              <BubbleName name="Stanley Wan" isDark={isDark} />
+            </p>
             <h1 className="m-0 mt-3 text-[clamp(68px,min(11vw,18vh),168px)] leading-[0.95] font-bold tracking-tight">
               <Underlined stroke={underline} delay={500}>Product</Underlined>
               <br />

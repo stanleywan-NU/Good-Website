@@ -205,6 +205,43 @@ html::-webkit-scrollbar {
   animation: underline-draw 450ms ease-in-out both;
 }
 
+/* Bubble letters. The pen outline is a fat stroke underneath, and the pencil
+   colouring sits on top, covering all of it but the edge. */
+.bubble-letter {
+  position: relative;
+  display: inline-block;
+  animation:
+    letter-in 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both,
+    letter-boil 1800ms steps(1) infinite;
+}
+.bubble-line {
+  -webkit-text-stroke: 0.15em currentColor;
+}
+.bubble-fill {
+  position: absolute;
+  inset: 0;
+  color: transparent;
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+@keyframes letter-in {
+  from {
+    opacity: 0;
+    scale: 0.3;
+  }
+}
+@keyframes letter-boil {
+  0% {
+    rotate: -3deg;
+  }
+  33% {
+    rotate: 2.5deg;
+  }
+  66% {
+    rotate: -0.5deg;
+  }
+}
+
 /* A highlighter swiped across a word, left to right. */
 .highlight {
   padding: 0 5px;
@@ -284,6 +321,7 @@ a.underline,
   .pen-underline,
   .underline-draw,
   .highlight,
+  .bubble-letter,
   button:hover .logo-stroke,
   button:focus-visible .logo-stroke,
   .page-fade-in {

@@ -5,7 +5,7 @@ import ScrollStage, { type StageScene } from "./ScrollStage";
 import { useSite } from "./Shell";
 import { PROJECTS } from "./projects";
 import Ball from "./Ball";
-import { island, pastel } from "./theme";
+import { pastel } from "./theme";
 
 // The Work page: a short introduction, then one scene per project.
 export default function WorkPage() {
@@ -15,23 +15,22 @@ export default function WorkPage() {
     {
       id: "intro",
       node: (
-        // The words sit on their own card, above the dots; the ball plays on
-        // the layer above that and uses the card's top edge as a ledge.
+        // The ball plays on a layer in front of the words.
         <>
-          <div data-ball-ledge className="relative w-fit max-w-full rounded-[32px] px-5 py-8 md:px-6 lg:px-14 lg:py-12" style={island(isDark)}>
-            <p className="m-0 text-[clamp(22px,3vw,40px)] font-semibold tracking-tight">Hi! I&apos;m Stanley.</p>
-            <h1 className="m-0 mt-3 text-[min(16vw,68px)] leading-[0.88] font-bold tracking-tighter md:text-[clamp(68px,min(10vw,17vh),150px)]">
+          <div className="relative flex w-full max-w-[860px] flex-col items-start">
+            <p className="m-0 text-[clamp(24px,3vw,40px)] font-semibold tracking-tight">Hi! I&apos;m Stanley.</p>
+            <h1 className="m-0 mt-3 text-[clamp(68px,min(11vw,18vh),168px)] leading-[0.88] font-bold tracking-tighter">
               Product
               <br />
               Designer
             </h1>
-            <p className="m-0 mt-8 max-w-[600px] text-[clamp(18px,2.1vw,28px)] leading-snug font-medium text-balance">
+            <p className="m-0 mt-8 max-w-[600px] text-[clamp(19px,2.1vw,28px)] leading-snug font-medium text-balance">
               Making sense of complex problems with interactive, adaptable solutions.
             </p>
-          </div>
-          <div className="pointer-events-none absolute right-0 bottom-6 left-0 flex items-center justify-center gap-3 pl-8 text-xs font-semibold tracking-[0.16em] uppercase opacity-70 md:pl-[294px]">
-            <span className="scroll-hint block h-10 w-px bg-current" />
-            Scroll
+            <div className="mt-14 flex items-center gap-3 text-xs font-semibold tracking-[0.16em] uppercase opacity-70">
+              <span className="scroll-hint block h-10 w-px bg-current" />
+              Scroll
+            </div>
           </div>
           <Ball isDark={isDark} />
         </>

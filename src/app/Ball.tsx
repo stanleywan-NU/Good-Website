@@ -4,14 +4,11 @@ import { useEffect, useRef } from "react";
 import { spineLive } from "./spineLayout";
 import { ACCENT_BLUE, ACCENT_BLUE_DARK, INK } from "./theme";
 
-// A baby blue ball you can grab and throw. It lives on the front layer, above
-// the words, and obeys a few rules:
-// - it bounces off the edges of the screen and never crosses the menu's line;
-// - the top of the card (the element marked data-ball-ledge) is a ledge it can
-//   land on from above, though it passes in front on the way up or sideways, so
-//   it never comes to rest on the words;
-// - left alone it hops back to its spot on the card's top right corner and
-//   keeps hopping there.
+// A baby blue ball you can grab and throw. It has one rule about layers: it's
+// always in front of everything on the page. The only things it bounces off are
+// the edges of the screen and the menu's line, which it never crosses. Left
+// alone it hops back to its spot in the bottom right corner and keeps hopping
+// there, below the words.
 
 const GRAVITY = 2400; // px/s²
 const BOUNCE = 0.72; // share of the speed kept after hitting something
@@ -56,32 +53,22 @@ export default function Ball({ isDark }: { isDark: boolean }) {
     let lift = 0; // 0 lying on the page, 1 picked up
     let held: { id: number; dx: number; dy: number; trail: { x: number; y: number; t: number }[] } | null = null;
 
-    // The walls, the floor and the card, in the layer's own coordinates.
+    // The walls and the floor, in the layer's own coordinates.
     const world = () => {
       const box = layer.getBoundingClientRect();
-      const card = layer.parentElement?.querySelector("[data-ball-ledge]")?.getBoundingClientRect();
-      const left = spineLive.x ?? 0;
-      // The ball is a tenth of the screen's width, but small enough to sit
-      // above the card on a short window.
-      const room = card ? card.top - box.top - 6 : Infinity;
-      const fit = Math.round(Math.max(72, Math.min(144, Math.max(88, window.innerWidth * 0.1), room)));
+      // The ball is a tenth of the screen's width, within limits.
+      const fit = Math.round(Math.max(88, Math.min(144, window.innerWidth * 0.1)));
       if (fit !== d) {
         d = fit;
         ball.style.width = `${d}px`;
         ball.style.height = `${d}px`;
       }
-      const ledge =
-        card && card.top - box.top >= d + 4
-          ? { top: card.top - box.top, left: card.left - box.left, right: card.right - box.left }
-          : null;
-      return { left, right: box.width, floor: box.height, ledge };
+      return { left: spineLive.x ?? 0, right: box.width, floor: box.height };
     };
     type World = ReturnType<typeof world>;
 
-    // Its spot: the card's top right corner, or the bottom right of the screen
-    // if there's no room above the card.
-    const home = (w: World) =>
-      w.ledge ? { x: w.ledge.right - d * 0.75, y: w.ledge.top - d / 2 } : { x: w.right - d, y: w.floor - d / 2 };
+    // Its spot: the bottom right corner.
+    const home = (w: World) => ({ x: w.right - d, y: w.floor - d / 2 });
 
     const knock = (speed: number, side: Side) => {
       if (speed < 160) return;
@@ -105,13 +92,8 @@ export default function Ball({ isDark }: { isDark: boolean }) {
 
     const move = (dt: number, w: World) => {
       const r = d / 2;
-      const onLedge = (px: number) => !!w.ledge && px > w.ledge.left + 16 && px < w.ledge.right - 16;
 
-      if (resting) {
-        const onFloor = y >= w.floor - r - 1;
-        const onCard = !!w.ledge && onLedge(x) && Math.abs(y - (w.ledge.top - r)) < 3;
-        if (!onFloor && !onCard) resting = false; // rolled off, or the ground moved
-      }
+      if (resting && y < w.floor - r - 1) resting = false; // the floor moved
 
       if (resting) {
         vx *= Math.exp(-ROLL * dt);
@@ -122,19 +104,14 @@ export default function Ball({ isDark }: { isDark: boolean }) {
           vx *= Math.exp(-AIR * dt);
           vy *= Math.exp(-AIR * dt);
         }
-        const before = y + r;
         x += vx * dt;
         y += vy * dt;
 
-        // Landing on the card, from above only.
-        let support: number | null = null;
-        if (vy > 0 && w.ledge && onLedge(x) && before <= w.ledge.top + 2 && y + r >= w.ledge.top) support = w.ledge.top;
-        if (y + r >= w.floor) support = w.floor;
-        if (support !== null) {
-          y = support - r;
+        if (y + r >= w.floor) {
+          y = w.floor - r;
           knock(vy, "bottom");
           // Arriving from a leap, it stays put rather than skidding past.
-          if (homing && w.ledge && support === w.ledge.top) {
+          if (homing) {
             homing = false;
             vx *= 0.05;
             vy *= 0.6;
@@ -144,7 +121,6 @@ export default function Ball({ isDark }: { isDark: boolean }) {
           if (Math.abs(vy) < SETTLE) {
             vy = 0;
             resting = true;
-            homing = false;
           }
         }
         if (y - r < 0 && vy < 0) {

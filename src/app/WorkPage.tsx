@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import ScrollStage, { type StageScene } from "./ScrollStage";
-import ScrollCue from "./ScrollCue";
 import { useSite } from "./Shell";
 import { PROJECTS } from "./projects";
 import Ball from "./Ball";
@@ -73,7 +72,6 @@ export default function WorkPage() {
               <Highlight isDark={isDark} delay={1400}>interactive</Highlight>,{" "}
               <Highlight isDark={isDark} delay={1700}>adaptable</Highlight> solutions.
             </p>
-            <ScrollCue />
           </div>
           <Ball isDark={isDark} />
         </>

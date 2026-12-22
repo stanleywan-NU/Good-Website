@@ -1,7 +1,6 @@
 "use client";
 
 import ScrollStage, { type StageScene } from "./ScrollStage";
-import ScrollCue from "./ScrollCue";
 
 // The "And?" page: the rest of you. The lines under each word are
 // placeholders from what you've told me, and the dashed boxes are where the
@@ -23,7 +22,6 @@ export default function AndPage() {
           <p className="m-0 mt-6 max-w-[520px] text-[clamp(20px,2.4vw,30px)] leading-snug font-medium">
             The rest of me, away from the screen.
           </p>
-          <ScrollCue />
         </div>
       ),
     },

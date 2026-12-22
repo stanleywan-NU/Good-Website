@@ -7,7 +7,7 @@ import Background from "./Background";
 import Doodle from "./Doodle";
 import { MENU_LINE_X, spineTarget, STRIP_LINE_X } from "./spineLayout";
 import { PROJECTS } from "./projects";
-import { BG_DARK, BG_LIGHT, BLACK, INK, ACCENT_BLUE, ACCENT_BLUE_DARK, PROGRESS_TRACK, WHITE, pastel } from "./theme";
+import { BG_DARK, BG_LIGHT, BLACK, INK, ACCENT_BLUE, ACCENT_BLUE_DARK, PROGRESS_TRACK, WHITE, pastel, TAB_COLORS } from "./theme";
 
 // The frame around every page: the logo (top left), the light/dark button
 // (bottom left), the left sidebar that shrinks into a progress strip once you
@@ -268,13 +268,6 @@ const UNDER_PATH = "M2 6C40 3 70 7 110 4.5S170 3 198 5M30 8C80 6.5 120 8.5 160 7
 const RULE_PATH = "M2 4C50 2 90 6 140 3.5S240 5 300 3S370 5 398 3.5";
 const DOWN_PATH = "M5 2C3 50 7 90 4.5 140S3 240 5 300S3 370 4.5 398";
 
-// Each of the big tabs has its own colored pencil.
-const TAB_COLORS = {
-  Work: { light: "#6fb1e4", dark: "#4f93c7" },
-  About: { light: "#f5c542", dark: "#b98d1c" },
-  "And?": { light: "#c58fdb", dark: "#8f5aa8" },
-  Resume: { light: "#5cc2a6", dark: "#2f8a72" },
-};
 // A patch of that color, scribbled behind the tab's number.
 const PATCH_PATH = "M3 13L8 5M4 17L14 3M10 17L20 3M16 17L26 4M22 17L27 10";
 

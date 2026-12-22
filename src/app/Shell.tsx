@@ -240,6 +240,16 @@ const UNDER_PATH = "M2 6C40 3 70 7 110 4.5S170 3 198 5M30 8C80 6.5 120 8.5 160 7
 const RULE_PATH = "M2 4C50 2 90 6 140 3.5S240 5 300 3S370 5 398 3.5";
 const DOWN_PATH = "M5 2C3 50 7 90 4.5 140S3 240 5 300S3 370 4.5 398";
 
+// Each of the big tabs has its own colored pencil.
+const TAB_COLORS = {
+  Work: { light: "#6fb1e4", dark: "#4f93c7" },
+  About: { light: "#f5c542", dark: "#b98d1c" },
+  "And?": { light: "#c58fdb", dark: "#8f5aa8" },
+  Resume: { light: "#5cc2a6", dark: "#2f8a72" },
+};
+// A patch of that color, scribbled behind the tab's number.
+const PATCH_PATH = "M3 13L8 5M4 17L14 3M10 17L20 3M16 17L26 4M22 17L27 10";
+
 // The light/dark button: a moon or a sun doodled in the margin, coloured in a
 // little off the lines.
 function ThemeDoodle({ isDark }: { isDark: boolean }) {
@@ -263,19 +273,30 @@ function ThemeDoodle({ isDark }: { isDark: boolean }) {
   );
 }
 
+// The logo: an S written by hand over a dot scribbled in blue colored pencil.
 function LogoMark({ isDark }: { isDark: boolean }) {
+  const ink = isDark ? WHITE : INK;
   return (
-    <svg width={LOGO_SIZE} height={LOGO_SIZE} viewBox="9 9 32 32" fill="none" className="block" aria-hidden>
-      <circle cx="28" cy="22" r="11" fill={isDark ? ACCENT_BLUE_DARK : ACCENT_BLUE} />
+    <svg width={LOGO_SIZE} height={LOGO_SIZE} viewBox="9 9 32 32" fill="none" strokeLinecap="round" strokeLinejoin="round" className="block" aria-hidden>
+      <path
+        d="M28 11.4C34.4 11 39.2 16 38.8 22.4C38.5 28.6 33.6 33.4 27.4 32.8C21.2 32.4 16.8 27.6 17.2 21.4C17.6 15.6 22 11.6 28 11.4Z"
+        fill={isDark ? ACCENT_BLUE_DARK : ACCENT_BLUE}
+        opacity="0.75"
+      />
+      <path
+        d="M18.5 19.5L24.5 12.5M17.5 24.5L30.5 11.5M19.5 28L34 13M22 31.5L37.5 15.5M26 33L39 19.5M31.5 32.5L38 26"
+        stroke={isDark ? "#8cc4e8" : "#8fc3ea"}
+        strokeWidth="1.7"
+      />
       <path
         className="logo-stroke"
-        d="M31 14C26 9 16 12 17 19C18 25 31 24 31 31C31 39 18 41 13 35C10 31 14 27 18 31"
+        d="M31.2 14C29 11.4 25.6 10.3 22.5 11.2C18.6 12.3 16.3 15.4 17.1 19.1C18 22.6 22 23.3 25.2 24.6C28.8 26 31.4 27.8 30.9 31.6C30.3 36 26.2 38.4 21.8 38.3C18 38.2 14.6 36.9 12.7 34.6C10.6 31.8 12.4 28.7 15.1 28.9C16.4 29 17.3 29.9 18 31.2"
         pathLength={1}
-        stroke={isDark ? WHITE : INK}
-        strokeWidth="2.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
+        stroke={ink}
+        strokeWidth="2.3"
       />
+      {/* Where the pen went over it again. */}
+      <path d="M29.6 12.2C25.4 9.6 19.2 11 17.3 15.4M19.4 21.8C22.4 24.4 29 24.6 31.5 29.6M27.6 36.9C22.8 39.4 16.6 38.2 13.6 35.4" stroke={ink} strokeWidth="0.8" opacity="0.6" />
     </svg>
   );
 }
@@ -301,6 +322,18 @@ function subscribeNarrow(onChange: () => void) {
 }
 function readNarrow() {
   return window.matchMedia("(max-width: 767px)").matches;
+}
+
+// A tab's number, on its patch of color.
+function TabNumber({ n, color }: { n: string; color: string }) {
+  return (
+    <span
+      className="flex h-[29px] w-[36px] shrink-0 items-center justify-center self-center text-[14px] font-bold"
+      style={{ background: `${penStroke(PATCH_PATH, "0 0 30 20", color, 6)} no-repeat center / 100% 100%` }}
+    >
+      {n}
+    </span>
+  );
 }
 
 function Sidebar({
@@ -382,6 +415,7 @@ function Sidebar({
     };
   }, [narrow]);
 
+  const tabColor = (label: string) => TAB_COLORS[label as keyof typeof TAB_COLORS][isDark ? "dark" : "light"];
   const shape = shapeFor(pathname);
   const onWork = pathname === "/";
   const pageGo = (href: string) => {
@@ -474,8 +508,11 @@ function Sidebar({
                 }}
                 className="group flex items-baseline gap-3 rounded-xl px-3 py-2.5 text-[23px] md:gap-4 md:py-3 md:text-[29px] font-semibold opacity-70 transition-opacity hover:opacity-100 aria-[current=page]:opacity-100"
               >
-                <span className="text-[14px] font-medium opacity-60">{row.n}</span>
-                <span className={row.current ? "pen-underline" : undefined}>
+                <TabNumber n={row.n} color={tabColor(row.label)} />
+                <span
+                  className={row.current ? "pen-underline" : undefined}
+                  style={{ "--pen-line": penStroke(UNDER_PATH, "0 0 200 10", tabColor(row.label), 3.5) } as React.CSSProperties}
+                >
                   {row.label}
                 </span>
               </a>
@@ -523,7 +560,7 @@ function Sidebar({
               data-cursor-melt
               className="group flex items-baseline gap-3 rounded-xl px-3 py-2.5 text-[23px] md:gap-4 md:py-3 md:text-[29px] font-semibold opacity-70 transition-opacity hover:opacity-100"
             >
-              <span className="text-[14px] font-medium opacity-60">04</span>
+              <TabNumber n="04" color={tabColor("Resume")} />
               <span>Resume ↗</span>
             </a>
           </li>

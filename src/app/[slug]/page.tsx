@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import ProjectView from "../ProjectView";
 import { PROJECTS, SITE_NAME, projectBySlug } from "../projects";
 
 // One page per project (/rising-team, /limitus, ...). Anything else is a 404.
@@ -21,5 +20,5 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default async function Page({ params }: { params: Params }) {
   const { slug } = await params;
   if (!projectBySlug(slug)) notFound();
-  return <ProjectView slug={slug} />;
+  return null;
 }

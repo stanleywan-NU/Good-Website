@@ -1,5 +1,4 @@
-import WorkPage from "./WorkPage";
-
+// The notebook draws every page (see Notebook.tsx); this only makes the route.
 export default function Page() {
-  return <WorkPage />;
+  return null;
 }

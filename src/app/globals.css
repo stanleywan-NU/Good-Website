@@ -8,7 +8,6 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist);
   --font-hand: var(--font-shantell);
 }
 
@@ -24,16 +23,6 @@ body {
   color: var(--foreground);
   font-family: var(--font-hand), system-ui, sans-serif;
   overscroll-behavior: none;
-}
-
-/* The notebook is hand-lettered, but anything you actually sit and read is set
-   in a clean font. In the base layer so that `font-hand` can still override it. */
-@layer base {
-  p,
-  figcaption,
-  blockquote {
-    font-family: var(--font-sans), system-ui, sans-serif;
-  }
 }
 
 /* The custom cursor (page.tsx) replaces the native one everywhere.
@@ -176,22 +165,6 @@ body {
 }
 
 
-/* The window's own scrollbar is never shown; the sidebar's progress strip
-   says how far down you are. */
-html {
-  scrollbar-width: none;
-}
-html::-webkit-scrollbar {
-  display: none;
-}
-
-/* Everything written or drawn on the notebook page. It slides with the margin
-   line: --sheet-x is set by Background.tsx, and is 0 while the menu is open.
-   `translate` rather than `transform`, so it adds to an element's animation. */
-.sheet {
-  translate: var(--sheet-x, 0px) 0;
-}
-
 /* A pencil underline being drawn, left to right. */
 @keyframes underline-draw {
   from {
@@ -326,5 +299,363 @@ a.underline,
   button:focus-visible .logo-stroke,
   .page-fade-in {
     animation: none;
+  }
+}
+
+/* ------------------------------------------------------------------------
+   The notebook. Outside it looks like a real desk and a real spiral book;
+   everything on the paper is drawn and handwritten. */
+
+html,
+body {
+  overflow: hidden;
+}
+
+/* A wooden desk: two washes of grain over a warm brown. */
+.nb-desk {
+  --paper: #f9f1de;
+  --rule: rgba(43, 36, 32, 0.07);
+  --curl-under: #e6dabb;
+  --curl-crease: #cdbd97;
+  --curl-light: #fffdf6;
+  --curl-paper: #f3e9cf;
+  --curl-edge: #e4d6b4;
+  --curl-line: rgba(43, 36, 32, 0.45);
+  --cover: #34516b;
+  --cover-edge: #22384c;
+  position: fixed;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  padding: 24px 76px 28px 92px;
+  background-color: #9a7450;
+  background-image:
+    radial-gradient(ellipse at 30% 10%, rgba(255, 235, 200, 0.28), transparent 60%),
+    radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(40, 20, 5, 0.4)),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='900'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.004 0.13' numOctaves='4' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.24 0 0 0 0 0.13 0 0 0 0 0.05 2.2 0 0 0 -0.75'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+.nb-dark {
+  --paper: #241f1c;
+  --rule: rgba(255, 255, 255, 0.07);
+  --curl-under: #1b1715;
+  --curl-crease: #1c1816;
+  --curl-light: #4a423c;
+  --curl-paper: #322c28;
+  --curl-edge: #2a2421;
+  --curl-line: rgba(255, 255, 255, 0.35);
+  --cover: #1f3346;
+  --cover-edge: #12202d;
+}
+.nb-desk.nb-dark {
+  background-color: #3a2a1d;
+}
+
+.nb {
+  position: relative;
+  width: 100%;
+  max-width: 1240px;
+  height: 100%;
+}
+/* The back cover, a little bigger than the paper. */
+.nb-cover {
+  position: absolute;
+  inset: -10px -12px -13px -8px;
+  border-radius: 8px 20px 20px 8px;
+  background: linear-gradient(135deg, var(--cover), var(--cover-edge));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.3),
+    0 3px 5px rgba(30, 15, 0, 0.45),
+    0 22px 44px rgba(30, 15, 0, 0.45);
+}
+/* The edges of the other pages under this one. */
+.nb-stack {
+  position: absolute;
+  inset: 0;
+  border-radius: 4px 14px 14px 4px;
+  background: var(--paper);
+  box-shadow:
+    1.5px 1.5px 0 var(--curl-edge),
+    3px 3px 0 var(--paper),
+    4.5px 4.5px 0 var(--curl-edge),
+    6px 6px 0 var(--paper),
+    7px 7px 3px rgba(0, 0, 0, 0.35);
+}
+.nb-book {
+  position: absolute;
+  inset: 0;
+}
+.nb-page {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 4px 14px 14px 4px;
+  background: var(--paper);
+  /* A little shade where the paper dips into the binding. */
+  box-shadow: inset 26px 0 22px -18px rgba(70, 45, 10, 0.3);
+}
+.nb-scroll {
+  position: absolute;
+  inset: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  outline: none;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, currentColor 25%, transparent) transparent;
+}
+/* The ruled grid belongs to the paper, so it scrolls with the writing. */
+.nb-content {
+  min-height: 100%;
+  padding: 34px 48px 64px 72px;
+  background-image:
+    linear-gradient(var(--rule) 1px, transparent 1px), linear-gradient(90deg, var(--rule) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+.nb-content:has(> .flex.min-h-full) {
+  display: grid;
+}
+/* Writing fades out at the foot of the page, clear of "back" and the number. */
+.nb-page::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 36px;
+  height: 44px;
+  border-radius: 0 0 14px;
+  background: linear-gradient(transparent, var(--paper) 72%);
+  pointer-events: none;
+  z-index: 5;
+}
+.nb-number {
+  z-index: 6;
+  position: absolute;
+  right: 76px;
+  bottom: 9px;
+  font-size: 13px;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+/* The binding: punched holes in the page, wire through them. */
+.nb-holes,
+.nb-rings {
+  position: absolute;
+  top: 16px;
+  bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.nb-holes {
+  left: 13px;
+  z-index: 4;
+}
+.nb-holes i {
+  width: 13px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+}
+.nb-holes i::after {
+  content: "";
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #4a3a29;
+  box-shadow:
+    inset 0 2px 3px rgba(0, 0, 0, 0.7),
+    0 1px 0 rgba(255, 255, 255, 0.6);
+}
+.nb-rings {
+  left: -21px;
+  z-index: 30;
+}
+
+.nb-curl {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 10;
+  color: var(--curl-line);
+}
+.nb-cast {
+  fill: rgba(40, 22, 5, 0.32);
+  filter: blur(9px);
+  translate: 0 7px;
+}
+.nb-ear {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 12;
+  width: 68px;
+  height: 60px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  touch-action: none;
+}
+.nb-back {
+  position: absolute;
+  left: 56px;
+  bottom: 4px;
+  z-index: 9;
+  border: 0;
+  background: transparent;
+  padding: 6px 10px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  opacity: 0.65;
+  touch-action: none;
+}
+.nb-back:hover {
+  opacity: 1;
+}
+
+/* Divider tabs sticking out past the pages. They are the menu. */
+.nb-tabs {
+  position: absolute;
+  left: calc(100% + 4px);
+  top: 42px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.nb-tab {
+  writing-mode: vertical-rl;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  min-height: 86px;
+  padding: 10px 0;
+  border-radius: 0 13px 13px 0;
+  color: #2b2420;
+  font-size: 16px;
+  font-weight: 600;
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.3), transparent 14px),
+    linear-gradient(160deg, rgba(255, 255, 255, 0.45), transparent 45%, rgba(0, 0, 0, 0.1)), var(--tab);
+  box-shadow:
+    inset -1px 0 0 rgba(255, 255, 255, 0.5),
+    2px 3px 6px rgba(30, 15, 0, 0.45);
+  transition: width 160ms;
+}
+.nb-dark .nb-tab {
+  color: #ffffff;
+}
+.nb-tab:hover {
+  width: 48px;
+}
+.nb-tab[aria-current="page"] {
+  width: 56px;
+}
+
+/* The light/dark button sits on the desk like a coaster. */
+.nb-theme {
+  position: fixed;
+  left: 14px;
+  bottom: 18px;
+  z-index: 40;
+  display: flex;
+  height: 58px;
+  width: 58px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+  background: radial-gradient(circle at 35% 30%, #fffaf0, #e8dcc0);
+  box-shadow:
+    inset 0 -3px 0 rgba(0, 0, 0, 0.12),
+    0 5px 10px rgba(30, 15, 0, 0.45);
+  transition: scale 200ms;
+}
+.nb-theme svg {
+  width: 40px;
+  height: 40px;
+}
+.nb-theme.nb-dark {
+  background: radial-gradient(circle at 35% 30%, #4a423c, #2a2421);
+}
+.nb-theme:hover {
+  scale: 1.1;
+}
+
+/* A print taped to the page. */
+.taped {
+  position: relative;
+  padding: 8px 8px 10px;
+  border: 2px solid currentColor;
+  border-radius: 3px 6px 4px 7px;
+  background: var(--curl-light);
+}
+.taped::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: -12px;
+  left: 50%;
+  width: 90px;
+  height: 24px;
+  background: rgba(245, 197, 66, 0.72);
+  transform: translateX(-50%) rotate(-4deg);
+}
+/* A frame drawn around a picture with a pen. */
+.sketch-frame {
+  border-width: 2px;
+  border-style: solid;
+  border-radius: 14px 5px 16px 6px / 6px 15px 5px 14px;
+  padding: 7px;
+}
+
+.nb-unroll {
+  position: fixed;
+  z-index: 50;
+  pointer-events: none;
+}
+.nb-unroll svg {
+  width: 100%;
+  height: 100%;
+}
+
+@media (max-width: 767px) {
+  .nb-desk {
+    padding: 14px 34px 76px 22px;
+  }
+  .nb-content {
+    padding: 26px 18px 64px 42px;
+  }
+  .nb-holes {
+    left: 8px;
+  }
+  .nb-rings {
+    left: -20px;
+  }
+  .nb-back {
+    left: 28px;
+  }
+  .nb-tabs {
+    left: calc(100% + 2px);
+    top: 20px;
+  }
+  .nb-tab {
+    width: 25px;
+    min-height: 62px;
+    font-size: 12px;
+    border-radius: 0 8px 8px 0;
+  }
+  .nb-tab:hover {
+    width: 28px;
+  }
+  .nb-tab[aria-current="page"] {
+    width: 30px;
   }
 }

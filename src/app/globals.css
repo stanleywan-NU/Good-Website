@@ -318,6 +318,57 @@ a.underline,
 }
 
 /* The moving previews on the Work cards. */
+/* The moving bits on the And? page's last screen. */
+.corner-red {
+  animation: square-up 1.8s ease-in-out infinite alternate;
+}
+.corner-blue {
+  animation: square-up 1.8s ease-in-out infinite alternate;
+  --toward: -1;
+}
+@keyframes square-up {
+  to {
+    translate: calc(var(--toward, 1) * 16px) 0;
+  }
+}
+.tennis-ball {
+  animation: tennis-bounce 0.8s cubic-bezier(0.3, 0, 0.7, 1) infinite alternate;
+}
+@keyframes tennis-bounce {
+  from {
+    translate: 0 -28px;
+    rotate: 0deg;
+  }
+  to {
+    translate: 0 0;
+    rotate: 90deg;
+  }
+}
+.soon-dots span {
+  animation: soon-dot 1.2s ease-in-out infinite;
+}
+.soon-dots span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.soon-dots span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+@keyframes soon-dot {
+  50% {
+    opacity: 0.2;
+  }
+}
+
+/* The slow push in and out on the And? photos. */
+.photo-drift {
+  animation: photo-drift 7s ease-in-out infinite alternate;
+}
+@keyframes photo-drift {
+  to {
+    transform: scale(1.06);
+  }
+}
+
 .preview-strip {
   animation: preview-strip 16s linear infinite;
 }
@@ -339,6 +390,11 @@ a.underline,
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .photo-drift,
+  .corner-red,
+  .corner-blue,
+  .tennis-ball,
+  .soon-dots span,
   .preview-strip,
   .preview-push,
   .pen-underline,

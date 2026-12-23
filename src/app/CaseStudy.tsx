@@ -5,8 +5,8 @@
 //
 // Anything written as a blank() there is a space still to be filled in. Blanks
 // are hidden from visitors; add ?draft to a project's address to see them.
-import { useSyncExternalStore } from "react";
 import Image from "next/image";
+import { useDraft } from "./useDraft";
 
 export type Photo = { src: string; w: number; h: number; alt: string; caption?: string; video?: boolean; poster?: string };
 
@@ -34,8 +34,6 @@ export const photos = (...items: Photo[]): Block => ({ kind: "photos", items });
 export const custom = (node: React.ReactNode): Block => ({ kind: "custom", node });
 export const blank = (what: "text" | "photo" | "cards" | "question", prompt: string): Block => ({ kind: "blank", what, prompt });
 
-const noChanges = () => () => {};
-const askedForDraft = () => new URLSearchParams(window.location.search).has("draft");
 
 const BLANK_BOX = "rounded-md border-2 border-dashed border-[#c4587a] p-4 text-[#b84a6e]";
 
@@ -74,7 +72,7 @@ function Photos({ items }: { items: Photo[] }) {
           {item.video ? (
             <video src={item.src} poster={item.poster} aria-label={item.alt} autoPlay muted loop playsInline className="block h-auto w-full rounded-md" style={{ aspectRatio: `${item.w} / ${item.h}` }} />
           ) : (
-            <Image src={item.src} alt={item.alt} width={item.w} height={item.h} unoptimized className="block h-auto w-full rounded-md" />
+            <Image src={item.src} alt={item.alt} width={item.w} height={item.h} sizes={items.length > 2 ? "(max-width: 767px) 50vw, 360px" : "(max-width: 767px) 100vw, 1100px"} className="block h-auto w-full rounded-md" />
           )}
           {item.caption && <figcaption className="text-base opacity-70">{item.caption}</figcaption>}
         </figure>
@@ -119,7 +117,7 @@ function BlockView({ block }: { block: Block }) {
 }
 
 export default function CaseStudy({ title, study }: { title: string; study: Study }) {
-  const draft = useSyncExternalStore(noChanges, askedForDraft, () => false);
+  const draft = useDraft();
 
   // Visitors only get what's been written; a section with nothing in it yet
   // doesn't show at all.

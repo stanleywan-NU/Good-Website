@@ -463,7 +463,8 @@ function Sidebar({
         onBlur={(e) => {
           if (!e.currentTarget.contains(e.relatedTarget as Node | null)) leave();
         }}
-        className="fixed left-10 z-50 w-[260px]"
+        // On a phone it stays out of sight until tapped, including while the page loads.
+        className={`fixed left-10 z-50 w-[260px] ${pinned ? "" : "max-md:invisible!"}`}
         style={{
           // Centered, but moved up on a short window so that, with the projects
           // listed, it stays clear of the light/dark button below it.

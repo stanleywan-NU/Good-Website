@@ -45,7 +45,7 @@ export const STUDIES: Record<string, Study> = {
   "rising-team": {
     summary: "AI Fluency for Humans: a 60-minute team kit that helps employees hand routine tasks to AI while keeping the work only they can do.",
     facts: { role: "Product Design Intern", team: "", timeline: "2026", tools: "Figma, Figma MCP, Claude Code" },
-    hero: <Image src="/rising-team/02-ai-transformation.png" alt="Slide on expanding into AI transformation budgets" width={1393} height={702} unoptimized priority className="block h-auto w-full rounded-md" />,
+    hero: <Image src="/rising-team/02-ai-transformation.png" alt="Slide on expanding into AI transformation budgets" width={1393} height={702} sizes="(max-width: 767px) 100vw, 1100px" priority className="block h-auto w-full rounded-md" />,
     sections: [
       section(
         "short",
@@ -119,7 +119,7 @@ export const STUDIES: Record<string, Study> = {
   limitus: {
     summary: "A wrist brace for TFCC tears, stable enough to protect the wrist and loose enough to move in.",
     facts: { role: "Co-designer", team: "Kyle Chen and me · Mentor: Bob McCune", timeline: "Feb – May 2025", tools: "Sketches, neoprene, velcro, D-rings" },
-    hero: <Image src="/limitus/final-brace-clean.jpg" alt="The final Limitus brace, laid flat" width={2200} height={1320} unoptimized priority className="block h-auto w-full rounded-md" />,
+    hero: <Image src="/limitus/final-brace-clean.jpg" alt="The final Limitus brace, laid flat" width={2200} height={1320} sizes="(max-width: 767px) 100vw, 1100px" priority className="block h-auto w-full rounded-md" />,
     sections: [
       section(
         "short",
@@ -216,7 +216,7 @@ export const STUDIES: Record<string, Study> = {
           { src: "/limitus/may-factory-cutter.jpg", w: 768, h: 1024, alt: "The cutting machine used for our brace" },
         ),
         photos(
-          { src: "/limitus/final-brace.mp4", poster: "/limitus/final-brace-poster.jpg", w: 1080, h: 1920, alt: "The final brace on a hand", video: true },
+          { src: "/limitus/final-brace-web.mp4", poster: "/limitus/final-brace-poster.jpg", w: 1080, h: 1920, alt: "The final brace on a hand", video: true },
           { src: "/limitus/final-0.jpg", w: 1280, h: 1467, alt: "The final brace, top view" },
           { src: "/limitus/final-1.jpg", w: 1280, h: 1467, alt: "The final brace, angled" },
           { src: "/limitus/final-2.jpg", w: 1280, h: 1467, alt: "The final brace, front" },

@@ -69,7 +69,7 @@ export function Carousels() {
           <div className="grid grid-cols-3 gap-1.5">
             {deck.images.map((src, i) => (
               <div key={src} className={`relative overflow-hidden rounded-md ${i === 0 ? "col-span-2 row-span-2" : "aspect-[3/4]"}`}>
-                <Image src={src} alt={`${deck.name} carousel, slide ${i + 1}`} fill sizes={i === 0 ? "360px" : "180px"} unoptimized className="object-cover" />
+                <Image src={src} alt={`${deck.name} carousel, slide ${i + 1}`} fill sizes={i === 0 ? "360px" : "180px"} className="object-cover" />
               </div>
             ))}
           </div>
@@ -117,7 +117,7 @@ export function Articles() {
           data-cursor-melt
           className="flex flex-col gap-2 transition-[scale] duration-200 ease-out hover:scale-[1.015]"
         >
-          <Image src={article.cover} alt="" width={article.w} height={article.h} unoptimized className="block h-auto w-full rounded-md" />
+          <Image src={article.cover} alt="" width={article.w} height={article.h} sizes="(max-width: 767px) 100vw, 360px" className="block h-auto w-full rounded-md" />
           <span className="flex flex-col gap-1">
             <span className="text-[11px] font-semibold tracking-[0.14em] uppercase opacity-70">The Closet</span>
             <span className="text-xl leading-snug font-bold">{article.title}</span>

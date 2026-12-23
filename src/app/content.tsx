@@ -14,9 +14,9 @@ export function SideLabel({ text, children }: { text: string; children: React.Re
     <div className="relative flex gap-4">
       <div
         aria-hidden
-        className="pointer-events-none relative shrink-0 pr-4 @min-[940px]:absolute @min-[940px]:top-0 @min-[940px]:right-full @min-[940px]:bottom-0 @min-[940px]:mr-4"
+        className="pointer-events-none relative shrink-0 pr-4 min-[900px]:absolute min-[900px]:top-0 min-[900px]:right-full min-[900px]:bottom-0 min-[900px]:mr-4"
       >
-        <div className="sticky top-6">
+        <div className="sticky top-28">
           <span
             className="block text-5xl leading-tight font-bold whitespace-nowrap sm:text-6xl"
             style={{ writingMode: "vertical-rl", transform: "rotate(180deg)" }}
@@ -50,7 +50,7 @@ export function TimelinePhotos({ items, fg }: { items: TimelinePhoto[]; fg: stri
               : { flex: `${item.w / item.h} 1 0%` }
           }
         >
-          <div className="sketch-frame" style={projectFrameStyle(fg)}>
+          <div className="rounded-[20px] border p-2" style={projectFrameStyle(fg)}>
             {item.video ? (
               <video
                 src={item.src}
@@ -334,9 +334,9 @@ export const RISING_TEAM_PAGE: { title: string; date?: string; meta?: string; bl
   ],
 };
 
-// The pen-drawn frame around every image (and image-like block).
+// The thin rounded frame around every image (and image-like block).
 function projectFrameStyle(fg: string): React.CSSProperties {
-  return { borderColor: `color-mix(in srgb, ${fg} 75%, transparent)` };
+  return { borderColor: `color-mix(in srgb, ${fg} 18%, transparent)` };
 }
 
 export function ProjectPage({
@@ -352,7 +352,7 @@ export function ProjectPage({
   children?: React.ReactNode;
 }) {
   return (
-    <article className="mx-auto flex max-w-[720px] flex-col gap-8">
+    <article className="sheet page-fade-in mx-auto flex max-w-[720px] flex-col gap-8 pr-6 pl-14 pt-36 pb-32 md:pl-[350px] min-[1400px]:px-6">
       <header className="flex items-baseline justify-between gap-6">
         <h1 className="text-5xl leading-tight font-bold sm:text-6xl">{page.title}</h1>
         {page.date && <span className="shrink-0 text-xl whitespace-nowrap opacity-60">{page.date}</span>}
@@ -361,7 +361,7 @@ export function ProjectPage({
       {page.blocks.map((block, i) => {
         if (block.kind === "image") {
           return (
-            <div key={block.src} className="sketch-frame" style={projectFrameStyle(fg)}>
+            <div key={block.src} className="rounded-[20px] border p-2" style={projectFrameStyle(fg)}>
               <Image
                 src={block.src}
                 alt={block.alt}
@@ -463,7 +463,7 @@ export function SolsticeSun({ fg, borderColor, gap }: { fg: string; borderColor:
         : "The sun is overhead, so light drops straight through the open strips.";
 
   return (
-    <div className="flex h-full w-full flex-col items-stretch @min-[700px]:flex-row" style={{ gap }}>
+    <div className="flex h-full w-full flex-col items-stretch md:flex-row" style={{ gap, paddingTop: 32 }}>
       <div
         className="relative min-w-0 flex-[3] self-center overflow-hidden rounded-xl"
         style={{ aspectRatio: "932 / 600", border: `3px solid ${borderColor}` }}
@@ -481,7 +481,7 @@ export function SolsticeSun({ fg, borderColor, gap }: { fg: string; borderColor:
       <div className="flex min-w-0 flex-[2] flex-col justify-between self-stretch py-2">
         <div className="flex flex-col gap-2">
           <span className="text-5xl font-bold">Solstice</span>
-          <span className="text-base">A pavilion for the Perloff Hall courtyard, UCLA AUD summer program.</span>
+          <span className="font-sans text-base">A pavilion for the Perloff Hall courtyard, UCLA AUD summer program.</span>
         </div>
         <div className="flex flex-col gap-3">
           <span className="text-xs font-semibold tracking-[0.14em] uppercase opacity-70">Move the sun</span>
@@ -532,8 +532,8 @@ export function SolsticeSun({ fg, borderColor, gap }: { fg: string; borderColor:
               </g>
             </svg>
           </div>
-          <span className="text-lg leading-snug">{status}</span>
-          <span className="text-sm leading-snug opacity-80">
+          <span className="font-sans text-lg leading-snug">{status}</span>
+          <span className="font-sans text-sm leading-snug opacity-80">
             Only six of the original fourteen bent strips remain so sunlight can get through, and a mesh over half the
             structure makes the shaded, quieter half.
           </span>
@@ -557,7 +557,7 @@ export function GlodeskTour({ fg, borderColor, gap }: { fg: string; borderColor:
   const [active, setActive] = useState(0);
   const stop = (e: React.MouseEvent) => e.stopPropagation();
   return (
-    <div className="flex h-full w-full flex-col items-stretch @min-[700px]:flex-row" style={{ gap }}>
+    <div className="flex h-full w-full flex-col items-stretch md:flex-row" style={{ gap, paddingTop: 32 }}>
       <div
         className="relative min-w-0 flex-[3] self-center overflow-hidden rounded-xl"
         style={{ aspectRatio: "908 / 554", border: `3px solid ${borderColor}` }}
@@ -600,7 +600,7 @@ export function GlodeskTour({ fg, borderColor, gap }: { fg: string; borderColor:
       <div className="flex min-w-0 flex-[2] flex-col justify-between self-stretch py-2">
         <div className="flex flex-col gap-2">
           <span className="text-5xl font-bold">Glodesk</span>
-          <span className="text-base">Reimagining workspaces across Northwestern.</span>
+          <span className="font-sans text-base">Reimagining workspaces across Northwestern.</span>
         </div>
         <div className="flex flex-col gap-3">
           <span className="text-xs font-semibold tracking-[0.14em] uppercase opacity-70">Tap a pin</span>
@@ -632,7 +632,7 @@ export function GlodeskTour({ fg, borderColor, gap }: { fg: string; borderColor:
               </button>
             ))}
           </div>
-          <span className="text-lg leading-snug">{GLODESK_PINS[active].text}</span>
+          <span className="font-sans text-lg leading-snug">{GLODESK_PINS[active].text}</span>
         </div>
       </div>
     </div>
@@ -656,7 +656,7 @@ export function BorderXBody({ fg }: { fg: string }) {
                       {deck.images.map((src, i) => (
                         <div
                           key={src}
-                          className={`sketch-frame ${i === 0 ? "col-span-2 row-span-2" : ""}`}
+                          className={`rounded-[20px] border p-2 ${i === 0 ? "col-span-2 row-span-2" : ""}`}
                           style={projectFrameStyle(fg)}
                         >
                           <div
@@ -698,7 +698,7 @@ export function BorderXBody({ fg }: { fg: string }) {
                         <span className="text-[11px] font-semibold tracking-[0.14em] uppercase opacity-70">The Closet</span>
                         <span className="text-2xl leading-snug font-bold">{article.title}</span>
                       </span>
-                      <span className="block sketch-frame" style={projectFrameStyle(fg)}>
+                      <span className="block rounded-[20px] border p-2" style={projectFrameStyle(fg)}>
                         <Image
                           src={article.cover}
                           alt={article.title}

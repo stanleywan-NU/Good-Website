@@ -1,45 +1,104 @@
 "use client";
 
 import Image from "next/image";
+import ScrollStage, { type StageScene } from "./ScrollStage";
+import { useSite } from "./Shell";
 import { PROJECTS } from "./projects";
-import { useSite } from "./site";
+import Ball from "./Ball";
+import { BubbleName, Highlight } from "./Emphasis";
 
-const TILTS = [-1.4, 1.2, -0.8, 1.5, -1.1];
-
-// The contents page for the work: every project as a print taped to the paper.
-export default function WorkPage() {
-  const { isDark, go } = useSite();
-
+// A word with a colored-pencil line under it, which draws itself as the page
+// opens. It sits behind the letters, so a tail like the g's crosses over it.
+function Underlined({ children, stroke, delay }: { children: string; stroke: string; delay: number }) {
   return (
-    <>
-      <h1 className="m-0 text-[clamp(38px,5cqw,58px)] leading-[1.1] font-bold">Work</h1>
-      <ul className="m-0 mt-6 grid list-none gap-x-7 gap-y-8 p-0 @min-[560px]:grid-cols-2 @min-[860px]:grid-cols-3">
-        {PROJECTS.map((p, i) => (
-          <li key={p.slug}>
-            <a
-              href={`/${p.slug}`}
-              onClick={(e) => {
-                if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-                e.preventDefault();
-                go(`/${p.slug}`);
-              }}
-              className="taped flex h-full flex-col gap-1 transition-transform duration-200 hover:scale-[1.03]"
-              style={{ rotate: `${TILTS[i % TILTS.length]}deg` }}
-              data-cursor-melt
-            >
-              <span className="relative block aspect-[2/1] w-full overflow-hidden">
-                <Image src={p.thumb} alt="" fill sizes="(min-width: 768px) 360px, 90vw" className="object-cover" />
-              </span>
-              <span className="mt-2 flex items-center gap-2 text-[21px] leading-tight font-bold">
-                <Image src={isDark ? p.logo.dark : p.logo.light} alt="" width={22} height={22} unoptimized className="h-[22px] w-[22px] object-contain" />
-                {p.title}
-              </span>
-              <span className="text-[12px] font-semibold tracking-[0.08em] uppercase opacity-60">{p.kind}</span>
-              <span className="text-[14px] leading-snug">{p.blurb}</span>
-            </a>
-          </li>
-        ))}
-      </ul>
-    </>
+    <span className="relative inline-block">
+      {children}
+      <svg
+        aria-hidden
+        viewBox="0 0 300 20"
+        preserveAspectRatio="none"
+        className="underline-draw absolute top-[0.9em] left-0 -z-10 h-[0.13em] w-full overflow-visible"
+        style={{ animationDelay: `${delay}ms` }}
+      >
+        <path
+          d="M4 13C62 7 138 5 296 8M38 17C112 12 196 11 270 13"
+          fill="none"
+          stroke={stroke}
+          strokeLinecap="round"
+          vectorEffect="non-scaling-stroke"
+          style={{ strokeWidth: "0.045em" }}
+        />
+      </svg>
+    </span>
   );
+}
+
+// The Work page: a short introduction, then one scene per project.
+export default function WorkPage() {
+  const { isDark, go, border } = useSite();
+  // Marigold under the headline, so it stands apart from the blue name.
+  const underline = isDark ? "#d99a1f" : "#f2b330";
+
+  const scenes: StageScene[] = [
+    {
+      id: "intro",
+      node: (
+        // The ball plays on a layer in front of the words.
+        <>
+          <div className="sheet relative flex w-full max-w-[860px] flex-col items-start">
+            <p className="font-hand m-0 text-[clamp(38px,min(6vw,10vh),80px)] leading-[1.2] font-extrabold">
+              <BubbleName name="Stanley Wan" isDark={isDark} />
+            </p>
+            <h1 className="m-0 mt-3 text-[clamp(68px,min(11vw,18vh),168px)] leading-[0.95] font-bold tracking-tight">
+              <Underlined stroke={underline} delay={500}>Product</Underlined>
+              <br />
+              <Underlined stroke={underline} delay={950}>Designer</Underlined>
+            </h1>
+            <p className="font-hand m-0 mt-8 max-w-[600px] text-[clamp(19px,2.1vw,28px)] leading-snug font-medium text-balance">
+              Making sense of complex problems with{" "}
+              <Highlight isDark={isDark} delay={1400}>interactive</Highlight>,{" "}
+              <Highlight isDark={isDark} delay={1700}>adaptable</Highlight> solutions.
+            </p>
+          </div>
+          <Ball isDark={isDark} />
+        </>
+      ),
+    },
+    ...PROJECTS.map<StageScene>((p, i) => ({
+      id: p.slug,
+      node: (
+        <div className="sheet flex w-full max-w-[860px] flex-col items-start gap-6">
+          <span className="text-xs font-semibold tracking-[0.16em] uppercase opacity-70">
+            {String(i + 1).padStart(2, "0")} · {p.kind}
+          </span>
+          <Image
+            src={isDark ? p.logo.dark : p.logo.light}
+            alt=""
+            width={144}
+            height={144}
+            unoptimized
+            className="h-[84px] w-[84px] object-contain"
+            style={{ filter: isDark ? "drop-shadow(0 1px 2px rgba(0,0,0,0.45))" : "none" }}
+          />
+          <h2 className="m-0 text-[clamp(52px,9vw,120px)] leading-[1] font-bold tracking-tight">{p.title}</h2>
+          <p className="m-0 max-w-[580px] text-[clamp(18px,2vw,26px)] leading-snug">{p.blurb}</p>
+          <a
+            href={`/${p.slug}`}
+            data-cursor-melt
+            onClick={(e) => {
+              if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+              e.preventDefault();
+              go(`/${p.slug}`);
+            }}
+            className="mt-2 inline-flex items-center gap-2 rounded-full border-[3px] px-6 py-3 text-base font-bold transition-transform duration-200 hover:scale-[1.04]"
+            style={{ borderColor: border }}
+          >
+            See the project <span aria-hidden>→</span>
+          </a>
+        </div>
+      ),
+    })),
+  ];
+
+  return <ScrollStage scenes={scenes} />;
 }

@@ -1,23 +1,26 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { MENU_LINE_X, spineLive } from "./spineLayout";
 
 // Press and drag on the paper to doodle on it. The doodle is part of the page:
-// it scrolls with it and turns over with it, and rubs itself out 2 seconds
-// after you stop drawing. Phones keep their swipes for scrolling.
+// it scrolls with it and slides with the margin line. It sits under anything
+// printed or stuck on the page, and rubs itself out 2 seconds after you stop
+// drawing. Phones keep their swipes for scrolling.
 
 const FADE_AFTER = 1500; // ms since the last bit of drawing
 const FADE_MS = 500;
 const START_AFTER = 4; // px of dragging before it counts, so a click leaves no mark
 
 // Things that already do something when you press or drag on them.
-const NOT_PAPER = 'a, button, input, textarea, select, label, video, iframe, [role="slider"], [data-cursor], [data-cursor-melt], [data-no-swipe]';
+const NOT_PAPER =
+  'a, button, input, textarea, select, label, nav, video, iframe, [role="slider"], [data-cursor], [data-cursor-melt], [data-no-swipe], .hscroll-track';
 
 type Point = { x: number; y: number };
 
 // Pressing on a line of reading text still selects it, so it can be copied.
 function onReadingText(el: Element, x: number, y: number) {
-  const block = el.closest("p, li, blockquote, figcaption, h1, h2");
+  const block = el.closest("p, li, blockquote, figcaption");
   if (!block) return false;
   const range = document.createRange();
   range.selectNodeContents(block);
@@ -27,7 +30,6 @@ function onReadingText(el: Element, x: number, y: number) {
 const startsOnPaper = (e: MouseEvent) =>
   e.button === 0 && e.target instanceof Element && !e.target.closest(NOT_PAPER) && !onReadingText(e.target, e.clientX, e.clientY);
 
-// Sits in a page, next to the part of it that scrolls (.nb-scroll).
 export default function Doodle({ isDark }: { isDark: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const darkRef = useRef(isDark);
@@ -39,24 +41,23 @@ export default function Doodle({ isDark }: { isDark: boolean }) {
   useEffect(() => {
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
-    const scroller = canvas?.parentElement?.querySelector<HTMLElement>(".nb-scroll");
-    if (!canvas || !ctx || !scroller) return;
+    if (!canvas || !ctx) return;
     const root = document.documentElement;
     let strokes: Point[][] = [];
     let pen: { id: number; from: Point; stroke: Point[] | null } | null = null;
     let drawnAt = 0; // when something was last drawn
+    let scene: string | null = null;
     let raf = 0;
 
-    // Where the pointer is on the paper, however far it has scrolled.
-    const onPaper = (e: PointerEvent) => {
-      const box = canvas.getBoundingClientRect();
-      return { x: e.clientX - box.left, y: e.clientY - box.top + scroller.scrollTop };
-    };
+    // How far the sheet has slid from where it rests with the menu open.
+    const slid = () => (spineLive.x === null ? 0 : spineLive.x - MENU_LINE_X);
+    // Where the pointer is on the paper, wherever the paper has got to.
+    const onPaper = (e: PointerEvent) => ({ x: e.clientX - slid(), y: e.clientY + window.scrollY });
 
     const resize = () => {
       const dpr = window.devicePixelRatio || 1;
-      canvas.width = canvas.clientWidth * dpr;
-      canvas.height = canvas.clientHeight * dpr;
+      canvas.width = window.innerWidth * dpr;
+      canvas.height = window.innerHeight * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
 
@@ -75,14 +76,14 @@ export default function Doodle({ isDark }: { isDark: boolean }) {
     const render = () => {
       const idle = performance.now() - drawnAt;
       const alpha = pen?.stroke ? 1 : 1 - Math.min(1, Math.max(0, (idle - FADE_AFTER) / FADE_MS));
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
       if (alpha <= 0) strokes = [];
       if (strokes.length === 0) {
         raf = 0;
         return;
       }
       ctx.save();
-      ctx.translate(0, -scroller.scrollTop);
+      ctx.translate(slid(), -window.scrollY);
       // Black pencil, or white on the dark page, where black wouldn't show.
       ctx.strokeStyle = darkRef.current ? "#ffffff" : "#000000";
       ctx.lineCap = "round";
@@ -100,11 +101,7 @@ export default function Doodle({ isDark }: { isDark: boolean }) {
       raf = requestAnimationFrame(render);
     };
 
-    const up = () => {
-      if (pen?.stroke) drawnAt = performance.now();
-      pen = null;
-      delete root.dataset.drawing;
-    };
+    // Only drawing holds the timer off: pressing anything else leaves it running.
     const down = (e: PointerEvent) => {
       if (pen) up(); // in case the last release was never heard
       if (e.pointerType === "touch" || !startsOnPaper(e)) return;
@@ -114,6 +111,11 @@ export default function Doodle({ isDark }: { isDark: boolean }) {
     const noSelect = (e: MouseEvent) => {
       if (startsOnPaper(e)) e.preventDefault();
     };
+    const up = () => {
+      if (pen?.stroke) drawnAt = performance.now();
+      pen = null;
+      delete root.dataset.drawing;
+    };
     const move = (e: PointerEvent) => {
       if (!pen || e.pointerId !== pen.id) return;
       if (e.buttons === 0) return up();
@@ -122,31 +124,42 @@ export default function Doodle({ isDark }: { isDark: boolean }) {
         if (Math.hypot(at.x - pen.from.x, at.y - pen.from.y) < START_AFTER) return;
         pen.stroke = [pen.from];
         strokes.push(pen.stroke);
-        root.dataset.drawing = ""; // read by the cursor
+        root.dataset.drawing = ""; // read by the menu and the cursor
       }
       pen.stroke.push(at);
       drawnAt = performance.now();
       if (!raf) raf = requestAnimationFrame(render);
     };
+    // Turning to another screen leaves the doodle behind.
+    const turn = (e: Event) => {
+      const next = (e as CustomEvent<{ id: string } | null>).detail?.id ?? null;
+      if (scene !== null && next !== scene) {
+        up();
+        drawnAt = performance.now() - FADE_AFTER;
+      }
+      scene = next;
+    };
 
-    const watch = new ResizeObserver(resize);
-    watch.observe(canvas);
-    scroller.addEventListener("pointerdown", down);
-    scroller.addEventListener("mousedown", noSelect);
+    resize();
+    window.addEventListener("resize", resize);
+    window.addEventListener("pointerdown", down);
+    window.addEventListener("mousedown", noSelect);
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
     window.addEventListener("pointercancel", up);
+    window.addEventListener("stage-scene", turn);
     return () => {
       cancelAnimationFrame(raf);
-      watch.disconnect();
       delete root.dataset.drawing;
-      scroller.removeEventListener("pointerdown", down);
-      scroller.removeEventListener("mousedown", noSelect);
+      window.removeEventListener("resize", resize);
+      window.removeEventListener("pointerdown", down);
+      window.removeEventListener("mousedown", noSelect);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", up);
+      window.removeEventListener("stage-scene", turn);
     };
   }, []);
 
-  return <canvas ref={canvasRef} aria-hidden className="pointer-events-none absolute inset-0 z-[3] h-full w-full" />;
+  return <canvas ref={canvasRef} aria-hidden className="pointer-events-none fixed inset-0 z-[1] h-full w-full" />;
 }

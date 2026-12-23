@@ -1,8 +1,9 @@
 "use client";
 
+import { useEffect } from "react";
 import aboutPhoto from "./about-photo.jpg";
 import { BubbleName, Highlight } from "./Emphasis";
-import { useSite } from "./site";
+import { useSite } from "./Shell";
 import TapedPhoto from "./TapedPhoto";
 import { TAB_COLORS } from "./theme";
 
@@ -29,7 +30,7 @@ const KEY_WORDS = /(content creation|drawing|app design|iteration|accessibility)
 function Section({ title, color, children }: { title: string; color: string; children: React.ReactNode }) {
   const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 10' preserveAspectRatio='none'><path d='M2 6C40 3 70 7 110 4.5S170 3 198 5M30 8C80 6.5 120 8.5 160 7' fill='none' stroke='${color}' stroke-width='3' stroke-linecap='round' vector-effect='non-scaling-stroke'/></svg>`;
   return (
-    <section className="pen-rule grid gap-x-8 gap-y-2 pt-5 pb-2 @min-[640px]:grid-cols-[180px_minmax(0,1fr)]">
+    <section className="pen-rule grid gap-x-8 gap-y-2 pt-5 pb-2 md:grid-cols-[200px_minmax(0,1fr)]">
       <h2 className="m-0 text-[23px] leading-tight font-bold">
         <span
           className="inline-block pb-2"
@@ -49,17 +50,27 @@ export default function AboutPage() {
   const { isDark } = useSite();
   const color = TAB_COLORS.About[isDark ? "dark" : "light"];
 
+  // Clicking "About" while already here goes back to the top.
+  useEffect(() => {
+    const toTop = () => {
+      const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
+    };
+    window.addEventListener("stage-jump", toTop);
+    return () => window.removeEventListener("stage-jump", toTop);
+  }, []);
+
   return (
-    <div className="flex min-h-full flex-col justify-center">
-      <div className="w-full">
-        {/* Words on the left and the photo on the right; on a narrow page
+    <main className="sheet page-fade-in mx-auto flex min-h-screen max-w-[1280px] items-center pt-24 pr-5 pb-24 pl-[78px] md:py-5 md:pr-12 md:pl-[350px]">
+      <div className="w-full max-w-[920px]">
+        {/* Words on the left and the photo on the right; narrower than 1100px,
             the photo goes underneath. */}
-        <div className="mb-9 grid gap-x-9 gap-y-9 @min-[820px]:grid-cols-[minmax(0,1fr)_clamp(280px,36cqw,390px)] @min-[820px]:items-center">
+        <div className="mb-9 grid gap-x-9 gap-y-9 min-[1100px]:grid-cols-[minmax(0,1fr)_clamp(300px,31vw,400px)] min-[1100px]:items-center">
           <div>
-            <h1 className="m-0 text-[clamp(38px,5.4cqw,62px)] leading-[1.1] font-bold">
+            <h1 className="m-0 text-[clamp(40px,4.25vw,64px)] leading-[1.1] font-bold">
               Hi, I’m <BubbleName name="Stanley" isDark={isDark} className="inline-flex" />
             </h1>
-            <div className="font-hand mt-6 flex flex-col gap-4 text-[clamp(16px,1.75cqw,18.5px)] leading-normal font-medium">
+            <div className="font-hand mt-6 flex flex-col gap-4 text-[clamp(17px,1.4vw,19px)] leading-normal font-medium">
               {ABOUT_TEXT.map((text, at) => (
                 <p key={text} className="font-hand m-0">
                   {text.split(KEY_WORDS).map((part, i) =>
@@ -100,6 +111,6 @@ export default function AboutPage() {
           </ul>
         </Section>
       </div>
-    </div>
+    </main>
   );
 }

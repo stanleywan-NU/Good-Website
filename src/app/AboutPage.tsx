@@ -1,6 +1,8 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect } from "react";
+import aboutPhoto from "./about-photo.jpg";
 import { useSite } from "./Shell";
 import { TAB_COLORS } from "./theme";
 
@@ -55,14 +57,35 @@ export default function AboutPage() {
 
   return (
     <main className="sheet page-fade-in mx-auto flex min-h-screen max-w-[1280px] items-center pt-24 pr-5 pb-24 pl-[78px] md:py-5 md:pr-12 md:pl-[350px]">
-      <div className="w-full max-w-[880px]">
-        <h1 className="m-0 text-[clamp(44px,6vw,80px)] leading-[1.1] font-bold">Hi, I’m Stanley</h1>
-        <div className="font-hand mt-7 mb-10 flex max-w-[760px] flex-col gap-4 text-[clamp(18px,1.55vw,21px)] leading-normal font-medium">
-          {ABOUT_TEXT.map((text) => (
-            <p key={text} className="font-hand m-0">
-              {text}
-            </p>
-          ))}
+      <div className="w-full max-w-[920px]">
+        {/* Words on the left and the photo on the right; narrower than 1100px,
+            the photo goes underneath. */}
+        <div className="mb-9 grid gap-x-11 gap-y-9 min-[1100px]:grid-cols-[minmax(0,1fr)_clamp(270px,27vw,350px)] min-[1100px]:items-center">
+          <div>
+            <h1 className="m-0 text-[clamp(40px,4.25vw,64px)] leading-[1.1] font-bold">Hi, I’m Stanley</h1>
+            <div className="font-hand mt-6 flex flex-col gap-4 text-[clamp(17px,1.4vw,19px)] leading-normal font-medium">
+              {ABOUT_TEXT.map((text) => (
+                <p key={text} className="font-hand m-0">
+                  {text}
+                </p>
+              ))}
+            </div>
+          </div>
+          {/* A print taped onto the page. */}
+          <figure className="relative m-0 w-full max-w-[360px] rotate-[1.8deg] justify-self-center rounded-[3px_6px_4px_7px] border-2 border-current p-2" style={{ background: isDark ? "#d9d3c7" : "#fffdf8" }}>
+            <Image
+              src={aboutPhoto}
+              alt="Stanley standing at the top of old stone steps, with a carved stone pyramid behind"
+              sizes="(min-width: 1100px) 350px, 360px"
+              loading="eager"
+              className={`block h-auto w-full ${isDark ? "brightness-90" : ""}`}
+            />
+            <span
+              aria-hidden
+              className="absolute -top-3.5 left-1/2 h-7 w-28 -translate-x-1/2 -rotate-[5deg] opacity-75 [clip-path:polygon(3%_0,97%_6%,100%_30%,96%_52%,100%_78%,97%_100%,3%_94%,0_70%,4%_48%,0_22%)]"
+              style={{ background: color }}
+            />
+          </figure>
         </div>
         <Section title="Say hi." color={color}>
           <ul className="m-0 flex list-none flex-wrap items-center gap-x-8 gap-y-3 p-0 text-[19px] font-semibold">

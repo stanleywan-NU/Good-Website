@@ -6,25 +6,20 @@ import Image from "next/image";
 // Section label for the project pages (Content, GEO): the same type as the
 // page title, turned sideways to run up the left of the section's images
 // (reading bottom to top, and following along as you scroll through it),
-// with a thin line between it and the images — the same hairline the
-// Internships/Projects labels use. On wide windows it floats in the page
-// margin; on narrow ones it's a column of its own at the left.
+// with a thin line between it and the images.
 export function SideLabel({ text, children }: { text: string; children: React.ReactNode }) {
   return (
-    <div className="relative flex gap-4">
+    <div className="relative flex flex-col gap-3 sm:flex-row sm:gap-4">
       <div
         aria-hidden
-        className="pointer-events-none relative shrink-0 pr-4 min-[900px]:absolute min-[900px]:top-0 min-[900px]:right-full min-[900px]:bottom-0 min-[900px]:mr-4"
+        className="pointer-events-none relative shrink-0 sm:pr-4"
       >
         <div className="sticky top-28">
-          <span
-            className="block text-5xl leading-tight font-bold whitespace-nowrap sm:text-6xl"
-            style={{ writingMode: "vertical-rl", transform: "rotate(180deg)" }}
-          >
+          <span className="block text-4xl leading-tight font-bold whitespace-nowrap sm:rotate-180 sm:text-6xl sm:[writing-mode:vertical-rl]">
             {text}
           </span>
         </div>
-        <div className="absolute top-0 -right-1 bottom-0 w-[10px]" style={{ background: "var(--pen-down) no-repeat center / 100% 100%" }} />
+        <div className="absolute top-0 -right-1 bottom-0 hidden w-[10px] sm:block" style={{ background: "var(--pen-down) no-repeat center / 100% 100%" }} />
       </div>
       <h2 className="sr-only">{text}</h2>
       <div className="flex min-w-0 flex-1 flex-col gap-3">{children}</div>
@@ -39,7 +34,7 @@ export function SideLabel({ text, children }: { text: string; children: React.Re
 export function TimelinePhotos({ items, fg }: { items: TimelinePhoto[]; fg: string }) {
   const single = items.length === 1;
   return (
-    <div className="flex items-start gap-3">
+    <div className="flex items-start justify-center gap-3">
       {items.map((item) => (
         <figure
           key={item.src}
@@ -352,7 +347,8 @@ export function ProjectPage({
   children?: React.ReactNode;
 }) {
   return (
-    <article className="sheet page-fade-in mx-auto flex max-w-[720px] flex-col gap-8 pr-6 pl-14 pt-36 pb-32 md:pl-[350px] min-[1400px]:px-6">
+    <article className="sheet page-fade-in pt-28 pr-6 pb-10 pl-14 md:pr-14 md:pl-[350px]">
+      <div className="@container mx-auto flex w-full max-w-[1100px] flex-col gap-8">
       <header className="flex items-baseline justify-between gap-6">
         <h1 className="text-5xl leading-tight font-bold sm:text-6xl">{page.title}</h1>
         {page.date && <span className="shrink-0 text-xl whitespace-nowrap opacity-60">{page.date}</span>}
@@ -367,7 +363,7 @@ export function ProjectPage({
                 alt={block.alt}
                 width={block.w}
                 height={block.h}
-                sizes="(min-width: 768px) 704px, 100vw"
+                sizes="(min-width: 768px) 1100px, 100vw"
                 unoptimized
                 className="block h-auto w-full rounded-xl"
               />
@@ -388,6 +384,7 @@ export function ProjectPage({
         );
       })}
       {children}
+      </div>
     </article>
   );
 }
@@ -463,7 +460,7 @@ export function SolsticeSun({ fg, borderColor, gap }: { fg: string; borderColor:
         : "The sun is overhead, so light drops straight through the open strips.";
 
   return (
-    <div className="flex h-full w-full flex-col items-stretch md:flex-row" style={{ gap, paddingTop: 32 }}>
+    <div className="flex h-full w-full flex-col items-stretch @[720px]:flex-row" style={{ gap, paddingTop: 32 }}>
       <div
         className="relative min-w-0 flex-[3] self-center overflow-hidden rounded-xl"
         style={{ aspectRatio: "932 / 600", border: `3px solid ${borderColor}` }}
@@ -557,7 +554,7 @@ export function GlodeskTour({ fg, borderColor, gap }: { fg: string; borderColor:
   const [active, setActive] = useState(0);
   const stop = (e: React.MouseEvent) => e.stopPropagation();
   return (
-    <div className="flex h-full w-full flex-col items-stretch md:flex-row" style={{ gap, paddingTop: 32 }}>
+    <div className="flex h-full w-full flex-col items-stretch @[720px]:flex-row" style={{ gap, paddingTop: 32 }}>
       <div
         className="relative min-w-0 flex-[3] self-center overflow-hidden rounded-xl"
         style={{ aspectRatio: "908 / 554", border: `3px solid ${borderColor}` }}
@@ -650,6 +647,7 @@ export function BorderXBody({ fg }: { fg: string }) {
                     photos are all 3:4, so a three-column grid shows each one
                     whole — the cover just takes a 2x2 block of it. */}
                 <SideLabel text="Content">
+                <div className="grid gap-8 @[720px]:grid-cols-2">
                 {CAROUSEL_DECKS.map((deck) => (
                   <section key={deck.name}>
                     <div className="grid grid-cols-3 gap-3">
@@ -677,6 +675,7 @@ export function BorderXBody({ fg }: { fg: string }) {
                     </div>
                   </section>
                 ))}
+                </div>
                 </SideLabel>
 
                 {/* The three Closet articles stacked in a column: the label and
@@ -684,7 +683,7 @@ export function BorderXBody({ fg }: { fg: string }) {
                     (uncropped, true proportions). Each opens the full piece
                     in a new tab. */}
                 <SideLabel text="GEO">
-                  <div className="flex flex-col gap-14">
+                  <div className="grid items-start gap-6 @[720px]:grid-cols-3">
                   {GEO_ARTICLES.map((article) => (
                     <a
                       key={article.href}

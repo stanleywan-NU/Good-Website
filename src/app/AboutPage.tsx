@@ -11,6 +11,13 @@ const HI_LINKS: { label: string; href: string; external: boolean }[] = [
   { label: "Resume", href: "/resume.pdf", external: true },
 ];
 
+const ABOUT_TEXT = [
+  "I’m a firm believer in thinking outside the box. With a little creativity, we can solve any problem, no matter how complex. Think Tony Stark in the first Iron Man.",
+  "We all need a creative outlet, and for me that’s been content creation, drawing, and recently, app design.",
+  "Growing up in Palo Alto, I got to see new technology up close. Self-driving cars used to look like rough drafts covered in wires and spinning cameras, and now we’ve got sleek-looking Waymos that can take you across San Francisco. That’s why I love iteration, because I’ve seen how well it can carry out an idea.",
+  "I design for accessibility because I think that everyone deserves the good that comes from a better version.",
+];
+
 // A section: its name in the left column, underlined in the About tab's color,
 // and what's in it on the right.
 function Section({ title, color, children }: { title: string; color: string; children: React.ReactNode }) {
@@ -50,10 +57,13 @@ export default function AboutPage() {
     <main className="sheet page-fade-in mx-auto flex min-h-screen max-w-[1280px] items-center pt-24 pr-5 pb-24 pl-[78px] md:py-5 md:pr-12 md:pl-[350px]">
       <div className="w-full max-w-[880px]">
         <h1 className="m-0 text-[clamp(44px,6vw,80px)] leading-[1.1] font-bold">Hi, I’m Stanley</h1>
-        <p className="font-hand m-0 mt-7 mb-14 max-w-[660px] text-[clamp(21px,2.3vw,29px)] leading-normal font-medium">
-          I’m a firm believer in thinking outside the box. With a little creativity, you can solve any problem, no matter how complex.
-          Think Tony Stark in the first Iron Man.
-        </p>
+        <div className="font-hand mt-7 mb-10 flex max-w-[760px] flex-col gap-4 text-[clamp(18px,1.55vw,21px)] leading-normal font-medium">
+          {ABOUT_TEXT.map((text) => (
+            <p key={text} className="font-hand m-0">
+              {text}
+            </p>
+          ))}
+        </div>
         <Section title="Say hi." color={color}>
           <ul className="m-0 flex list-none flex-wrap items-center gap-x-8 gap-y-3 p-0 text-[19px] font-semibold">
             {HI_LINKS.map((l) => (

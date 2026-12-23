@@ -25,8 +25,8 @@ type Site = {
   fg: string;
   bg: string;
   border: string;
-  // Go to another page of the site with a fade. "/#limitus" on the Work page
-  // scrolls to that project instead of leaving.
+  // Go to another page of the site with a fade. "/#work" on the home page
+  // scrolls to the work instead of leaving.
   go: (href: string) => void;
 };
 
@@ -121,7 +121,6 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   }, []);
 
   // A stage page has no scrolling; its progress is how many scenes in you are.
-  const scene = stage?.id ?? null;
   const progress = stage && stage.count > 1 ? stage.index / (stage.count - 1) : 0;
   const scrolled = stage ? stage.index > 0 : false;
 
@@ -210,7 +209,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           <ThemeDoodle isDark={isDark} />
         </button>
 
-        <Sidebar pathname={pathname} progress={progress} scrolled={scrolled} scene={scene} site={site} />
+        <Sidebar pathname={pathname} progress={progress} scrolled={scrolled} site={site} />
 
         {/* The fade between pages. */}
         <div
@@ -338,13 +337,11 @@ function Sidebar({
   pathname,
   progress,
   scrolled,
-  scene,
   site,
 }: {
   pathname: string;
   progress: number;
   scrolled: boolean;
-  scene: string | null;
   site: Site;
 }) {
   const { fg, go, isDark } = site;
@@ -423,7 +420,7 @@ function Sidebar({
   };
 
   const rows: { n: string; label: string; href: string; current: boolean }[] = [
-    { n: "01", label: "Work", href: "/", current: onWork },
+    { n: "01", label: "Work", href: "/#work", current: onWork },
     { n: "02", label: "About", href: "/about", current: pathname === "/about" },
     { n: "03", label: "And?", href: "/and", current: pathname === "/and" },
   ];
@@ -528,16 +525,16 @@ function Sidebar({
                   {PROJECTS.map((p) => (
                     <li key={p.slug}>
                       <a
-                        href={`/#${p.slug}`}
+                        href={`/${p.slug}`}
                         data-cursor-melt
                         tabIndex={workOpen ? 0 : -1}
                         onClick={(e) => {
                           if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
                           e.preventDefault();
-                          pageGo(`/#${p.slug}`);
+                          pageGo(`/${p.slug}`);
                         }}
-                        className="flex items-center gap-3 rounded-md px-2 py-2 text-[17px] font-semibold opacity-65 transition-opacity hover:opacity-100"
-                        style={{ opacity: onWork && scene === p.slug ? 1 : undefined, fontWeight: onWork && scene === p.slug ? 700 : undefined }}
+                        className="flex items-center gap-3 rounded-md px-2 py-2 text-[17px] font-semibold opacity-65 transition-opacity hover:opacity-100 aria-[current=page]:font-bold aria-[current=page]:opacity-100"
+                        aria-current={pathname === `/${p.slug}` ? "page" : undefined}
                       >
                         <Image src={isDark ? p.logo.dark : p.logo.light} alt="" width={20} height={20} unoptimized className="h-5 w-5 shrink-0 object-contain" />
                         {p.title}

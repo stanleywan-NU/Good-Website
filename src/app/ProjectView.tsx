@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { BorderXBody, GlodeskTour, LimitusBody, LIMITUS_PAGE, BORDERX_PAGE, ProjectPage, RISING_TEAM_PAGE, SolsticeSun } from "./content";
 import { useSite } from "./Shell";
 import { projectBySlug } from "./projects";
@@ -45,19 +46,19 @@ export default function ProjectView({ slug }: { slug: string }) {
     <main className="relative min-h-screen" style={{ color: fg }}>
       {body}
       <div className="sheet mx-auto max-w-[720px] pr-6 pl-14 pb-28 md:pl-[350px] min-[1400px]:px-6">
-        <a
-          href={`/#${slug}`}
+        <Link
+          href="/#work"
           data-cursor-melt
           onClick={(e) => {
             if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
             e.preventDefault();
-            go(`/#${slug}`);
+            go("/#work");
           }}
           className="inline-flex items-center gap-2 rounded-full border-[3px] px-6 py-3 text-base font-bold transition-transform duration-200 hover:scale-[1.04]"
           style={{ borderColor: border }}
         >
           <span aria-hidden>←</span> Back to work
-        </a>
+        </Link>
       </div>
     </main>
   );

@@ -317,7 +317,30 @@ a.underline,
   background: var(--pen-rule) no-repeat left top / 100% 7px;
 }
 
+/* The moving previews on the Work cards. */
+.preview-strip {
+  animation: preview-strip 16s linear infinite;
+}
+@keyframes preview-strip {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.preview-push {
+  animation: preview-push 7s ease-in-out infinite alternate;
+}
+@keyframes preview-push {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.16) translate(-3%, -2%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .preview-strip,
+  .preview-push,
   .pen-underline,
   .underline-draw,
   .highlight,

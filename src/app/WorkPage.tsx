@@ -1,10 +1,9 @@
 "use client";
 
-import Image from "next/image";
 import ScrollStage, { type StageScene } from "./ScrollStage";
 import { useSite } from "./Shell";
-import { PROJECTS } from "./projects";
 import Ball from "./Ball";
+import WorkGrid from "./WorkGrid";
 import { BubbleName, Highlight } from "./Emphasis";
 
 // A word with a colored-pencil line under it, which draws itself as the page
@@ -33,9 +32,9 @@ function Underlined({ children, stroke, delay }: { children: string; stroke: str
   );
 }
 
-// The Work page: a short introduction, then one scene per project.
+// The home page: a short introduction, then one scroll down to all the work.
 export default function WorkPage() {
-  const { isDark, go, border } = useSite();
+  const { isDark } = useSite();
   // Marigold under the headline, so it stands apart from the blue name.
   const underline = isDark ? "#d99a1f" : "#f2b330";
 
@@ -64,40 +63,7 @@ export default function WorkPage() {
         </>
       ),
     },
-    ...PROJECTS.map<StageScene>((p, i) => ({
-      id: p.slug,
-      node: (
-        <div className="sheet flex w-full max-w-[860px] flex-col items-start gap-6">
-          <span className="text-xs font-semibold tracking-[0.16em] uppercase opacity-70">
-            {String(i + 1).padStart(2, "0")} · {p.kind}
-          </span>
-          <Image
-            src={isDark ? p.logo.dark : p.logo.light}
-            alt=""
-            width={144}
-            height={144}
-            unoptimized
-            className="h-[84px] w-[84px] object-contain"
-            style={{ filter: isDark ? "drop-shadow(0 1px 2px rgba(0,0,0,0.45))" : "none" }}
-          />
-          <h2 className="m-0 text-[clamp(52px,9vw,120px)] leading-[1] font-bold tracking-tight">{p.title}</h2>
-          <p className="m-0 max-w-[580px] text-[clamp(18px,2vw,26px)] leading-snug">{p.blurb}</p>
-          <a
-            href={`/${p.slug}`}
-            data-cursor-melt
-            onClick={(e) => {
-              if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-              e.preventDefault();
-              go(`/${p.slug}`);
-            }}
-            className="mt-2 inline-flex items-center gap-2 rounded-full border-[3px] px-6 py-3 text-base font-bold transition-transform duration-200 hover:scale-[1.04]"
-            style={{ borderColor: border }}
-          >
-            See the project <span aria-hidden>→</span>
-          </a>
-        </div>
-      ),
-    })),
+    { id: "work", node: <WorkGrid /> },
   ];
 
   return <ScrollStage scenes={scenes} />;

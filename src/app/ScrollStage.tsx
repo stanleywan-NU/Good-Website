@@ -98,6 +98,8 @@ export default function ScrollStage({ scenes }: { scenes: StageScene[] }) {
       const next = clampIndex(i);
       if (next === current) return;
       current = next;
+      // Kept in the address, so the browser's back button returns to it.
+      window.history.replaceState(null, "", next === 0 ? window.location.pathname : `#${idList[next]}`);
       lockedUntil = performance.now() + LOCK_MS;
       announce();
       kick();
@@ -181,7 +183,7 @@ export default function ScrollStage({ scenes }: { scenes: StageScene[] }) {
     window.addEventListener("keydown", onKey);
     window.addEventListener("stage-jump", onJump);
 
-    // Arriving on /#limitus lands on that scene.
+    // Arriving on /#work lands on that scene.
     if (window.location.hash) {
       const i = idList.indexOf(window.location.hash.slice(1));
       if (i > 0) {

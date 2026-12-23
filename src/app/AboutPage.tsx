@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import aboutPhoto from "./about-photo.jpg";
+import { BubbleName, Highlight } from "./Emphasis";
 import { useSite } from "./Shell";
 import TapedPhoto from "./TapedPhoto";
 import { TAB_COLORS } from "./theme";
@@ -19,6 +20,10 @@ const ABOUT_TEXT = [
   "Growing up in Palo Alto, I got to see new technology up close. Self-driving cars used to look like rough drafts covered in wires and spinning cameras, and now we’ve got sleek-looking Waymos that can take you across San Francisco. That’s why I love iteration, because I’ve seen how well it can carry out an idea.",
   "I design for accessibility because I think that everyone deserves the good that comes from a better version.",
 ];
+
+// The words that get the highlighter. Splitting on them leaves them at the odd
+// places in the list.
+const KEY_WORDS = /(creativity|content creation|drawing|app design|Palo Alto|iteration|accessibility)/;
 
 // A section: its name in the left column, underlined in the About tab's color,
 // and what's in it on the right.
@@ -62,11 +67,22 @@ export default function AboutPage() {
             the photo goes underneath. */}
         <div className="mb-9 grid gap-x-9 gap-y-9 min-[1100px]:grid-cols-[minmax(0,1fr)_clamp(300px,31vw,400px)] min-[1100px]:items-center">
           <div>
-            <h1 className="m-0 text-[clamp(40px,4.25vw,64px)] leading-[1.1] font-bold">Hi, I’m Stanley</h1>
+            <h1 className="m-0 text-[clamp(40px,4.25vw,64px)] leading-[1.1] font-bold">
+              Hi, I’m <BubbleName name="Stanley" isDark={isDark} className="inline-flex" />
+            </h1>
             <div className="font-hand mt-6 flex flex-col gap-4 text-[clamp(17px,1.4vw,19px)] leading-normal font-medium">
-              {ABOUT_TEXT.map((text) => (
+              {ABOUT_TEXT.map((text, at) => (
                 <p key={text} className="font-hand m-0">
-                  {text}
+                  {text.split(KEY_WORDS).map((part, i) =>
+                    i % 2 ? (
+                      // One swipe after another, down the page.
+                      <Highlight key={i} marker="yellow" isDark={isDark} delay={700 + at * 350 + i * 100}>
+                        {part}
+                      </Highlight>
+                    ) : (
+                      part
+                    ),
+                  )}
                 </p>
               ))}
             </div>

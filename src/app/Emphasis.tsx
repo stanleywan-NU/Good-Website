@@ -1,24 +1,17 @@
 // Ways of making words stand out, as if someone had gone over the notebook.
 
-const HIGHLIGHTERS = {
-  pink: { light: ["#f7a8b8", 0.75], dark: ["#c2527a", 0.85] },
-  yellow: { light: ["#ffd45c", 0.7], dark: ["#8f6a14", 0.9] },
-} as const;
-
-// A word gone over with a highlighter, which swipes across as the page opens.
-// Each color is deeper in dark mode, so the white word stays readable.
+// A word gone over with a pink highlighter, which swipes across as the page
+// opens. The pink is deeper in dark mode, so the white word stays readable.
 export function Highlight({
   children,
   isDark,
   delay,
-  marker = "pink",
 }: {
   children: string;
   isDark: boolean;
   delay: number;
-  marker?: keyof typeof HIGHLIGHTERS;
 }) {
-  const [color, opacity] = HIGHLIGHTERS[marker][isDark ? "dark" : "light"];
+  const [color, opacity] = isDark ? ["#c2527a", 0.85] : ["#f7a8b8", 0.75];
   const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 30' preserveAspectRatio='none'><path d='M3 6L96 4L99 11L97 25L60 27L4 26L1 19Z' fill='${color}' fill-opacity='${opacity}'/></svg>`;
   return (
     <em

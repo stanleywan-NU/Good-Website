@@ -23,7 +23,7 @@ const ABOUT_TEXT = [
 
 // The words that get the highlighter. Splitting on them leaves them at the odd
 // places in the list.
-const KEY_WORDS = /(creativity|content creation|drawing|app design|Palo Alto|iteration|accessibility)/;
+const KEY_WORDS = /(content creation|drawing|app design|iteration|accessibility)/;
 
 // A section: its name in the left column, underlined in the About tab's color,
 // and what's in it on the right.
@@ -76,7 +76,7 @@ export default function AboutPage() {
                   {text.split(KEY_WORDS).map((part, i) =>
                     i % 2 ? (
                       // One swipe after another, down the page.
-                      <Highlight key={i} marker="yellow" isDark={isDark} delay={700 + at * 350 + i * 100}>
+                      <Highlight key={i} isDark={isDark} delay={700 + at * 350 + i * 100}>
                         {part}
                       </Highlight>
                     ) : (

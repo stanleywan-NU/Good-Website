@@ -2,14 +2,11 @@
 // project lives at (e.g. /limitus).
 export const SITE_NAME = "Stanley Wan";
 
-export type PastelName = "red" | "pink" | "green" | "orange" | "periwinkle";
-
 export const PROJECTS: {
   slug: string;
   title: string;
   // The small label above the title on the Work page.
   kind: string;
-  color: PastelName;
   logo: { light: string; dark: string };
   blurb: string;
 }[] = [
@@ -17,7 +14,6 @@ export const PROJECTS: {
     slug: "rising-team",
     title: "Rising Team",
     kind: "Internship · 2026",
-    color: "red",
     logo: { light: "/rising-team-logo-black.png", dark: "/rising-team-logo-white.png" },
     blurb: "A 60-minute team kit that helps employees hand routine tasks to AI while keeping the work only they can do.",
   },
@@ -25,7 +21,6 @@ export const PROJECTS: {
     slug: "borderx-lab",
     title: "BorderX Lab",
     kind: "Internship · 2026",
-    color: "pink",
     logo: { light: "/borderx-logo-black.png", dark: "/borderx-logo-white.png" },
     blurb: "New content strategies for social media and GEO. TikTok views up 10x, BeyondStyle daily users up 3x.",
   },
@@ -33,7 +28,6 @@ export const PROJECTS: {
     slug: "limitus",
     title: "Limitus",
     kind: "Project · 2025",
-    color: "green",
     logo: { light: "/limitus/logo-black.svg", dark: "/limitus/logo-white.svg" },
     blurb: "A wrist brace for TFCC tears, stable enough to protect the wrist and loose enough to move in.",
   },
@@ -41,7 +35,6 @@ export const PROJECTS: {
     slug: "solstice",
     title: "Solstice",
     kind: "Project",
-    color: "orange",
     logo: { light: "/solstice/logo-black.svg", dark: "/solstice/logo-white.svg" },
     blurb: "A pavilion for the Perloff Hall courtyard, UCLA AUD summer program.",
   },
@@ -49,7 +42,6 @@ export const PROJECTS: {
     slug: "glodesk",
     title: "Glodesk",
     kind: "Project",
-    color: "periwinkle",
     logo: { light: "/glodesk/logo-black.svg", dark: "/glodesk/logo-white.svg" },
     blurb: "Reimagining workspaces across Northwestern.",
   },

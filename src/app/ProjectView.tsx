@@ -1,23 +1,13 @@
 "use client";
 
-import { useEffect } from "react";
 import { BorderXBody, GlodeskTour, LimitusBody, LIMITUS_PAGE, BORDERX_PAGE, ProjectPage, RISING_TEAM_PAGE, SolsticeSun } from "./content";
 import { useSite } from "./Shell";
 import { projectBySlug } from "./projects";
-import { pastel } from "./theme";
 
-// One project's full page: its color as the background, then the case study.
+// One project's full page: the case study, on the same paper as everything else.
 export default function ProjectView({ slug }: { slug: string }) {
-  const { isDark, fg, border, go } = useSite();
+  const { fg, border, go } = useSite();
   const project = projectBySlug(slug);
-  const color = project ? pastel(project.color, isDark) : null;
-  // The project's color goes behind the page (the grid shows through it).
-  useEffect(() => {
-    window.dispatchEvent(new CustomEvent("backdrop", { detail: color }));
-    return () => {
-      window.dispatchEvent(new CustomEvent("backdrop", { detail: null }));
-    };
-  }, [color]);
   if (!project) return null;
 
   let body: React.ReactNode = null;
@@ -52,13 +42,7 @@ export default function ProjectView({ slug }: { slug: string }) {
     );
 
   return (
-    <main
-      className="relative min-h-screen"
-      style={{
-        color: fg,
-        textShadow: isDark ? "0 1px 3px rgba(0,0,0,0.45)" : "none",
-      }}
-    >
+    <main className="relative min-h-screen" style={{ color: fg }}>
       {body}
       <div className="sheet mx-auto max-w-[720px] pr-6 pl-14 pb-28 md:pl-[350px] min-[1400px]:px-6">
         <a
@@ -70,7 +54,7 @@ export default function ProjectView({ slug }: { slug: string }) {
             go(`/#${slug}`);
           }}
           className="inline-flex items-center gap-2 rounded-full border-[3px] px-6 py-3 text-base font-bold transition-transform duration-200 hover:scale-[1.04]"
-          style={{ borderColor: border, textShadow: "none" }}
+          style={{ borderColor: border }}
         >
           <span aria-hidden>←</span> Back to work
         </a>

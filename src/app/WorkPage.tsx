@@ -6,7 +6,6 @@ import { useSite } from "./Shell";
 import { PROJECTS } from "./projects";
 import Ball from "./Ball";
 import { BubbleName, Highlight } from "./Emphasis";
-import { pastel } from "./theme";
 
 // A word with a colored-pencil line under it, which draws itself as the page
 // opens. It sits behind the letters, so a tail like the g's crosses over it.
@@ -67,12 +66,8 @@ export default function WorkPage() {
     },
     ...PROJECTS.map<StageScene>((p, i) => ({
       id: p.slug,
-      bg: pastel(p.color, isDark),
       node: (
-        <div
-          className="sheet flex w-full max-w-[860px] flex-col items-start gap-6"
-          style={{ textShadow: isDark ? "0 1px 3px rgba(0,0,0,0.45)" : "none" }}
-        >
+        <div className="sheet flex w-full max-w-[860px] flex-col items-start gap-6">
           <span className="text-xs font-semibold tracking-[0.16em] uppercase opacity-70">
             {String(i + 1).padStart(2, "0")} · {p.kind}
           </span>
@@ -96,7 +91,7 @@ export default function WorkPage() {
               go(`/${p.slug}`);
             }}
             className="mt-2 inline-flex items-center gap-2 rounded-full border-[3px] px-6 py-3 text-base font-bold transition-transform duration-200 hover:scale-[1.04]"
-            style={{ borderColor: border, textShadow: "none" }}
+            style={{ borderColor: border }}
           >
             See the project <span aria-hidden>→</span>
           </a>

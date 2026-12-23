@@ -3,11 +3,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { usePathname, useRouter } from "next/navigation";
+import Image from "next/image";
 import Background from "./Background";
 import Doodle from "./Doodle";
 import { MENU_LINE_X, spineTarget, STRIP_LINE_X } from "./spineLayout";
 import { PROJECTS } from "./projects";
-import { BG_DARK, BG_LIGHT, BLACK, INK, ACCENT_BLUE, ACCENT_BLUE_DARK, PROGRESS_TRACK, WHITE, pastel, TAB_COLORS } from "./theme";
+import { BG_DARK, BG_LIGHT, BLACK, INK, ACCENT_BLUE, ACCENT_BLUE_DARK, PROGRESS_TRACK, WHITE, TAB_COLORS } from "./theme";
 
 // The frame around every page: the logo (top left), the light/dark button
 // (bottom left), the left sidebar that shrinks into a progress strip once you
@@ -357,6 +358,15 @@ function TabNumber({ n, color }: { n: string; color: string }) {
   );
 }
 
+// Three pen lines: the usual sign for a menu, drawn by hand.
+function MenuLines() {
+  return (
+    <svg aria-hidden width="30" height="26" viewBox="0 0 30 26" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
+      <path d="M3 5C10 3.5 19 6 27 4M4 13C12 14.5 18 11.5 26 13M3 21C11 19.5 20 22.5 27 20.5" />
+    </svg>
+  );
+}
+
 function Sidebar({
   pathname,
   progress,
@@ -386,8 +396,11 @@ function Sidebar({
     setWorkOpen(false);
   }
 
+  // About has no progress strip: its menu stays put, and on a phone a small
+  // menu button stands where the strip would be.
+  const noStrip = pathname === "/about";
   // On a phone the sidebar would cover the page, so it only opens on a tap.
-  const open = narrow ? pinned : !scrolled || hover || pinned;
+  const open = narrow ? pinned : noStrip || !scrolled || hover || pinned;
 
   // Tell the background (the layer the line lives in) where the line should be:
   // beside the menu while it's open, beside the strip when it's folded away.
@@ -458,6 +471,7 @@ function Sidebar({
 
       {/* The strip. When the menu folds away it slides out of the line; when
           the menu opens it slides back in. */}
+      {(!noStrip || narrow) && (
       <button
         type="button"
         data-cursor-melt
@@ -477,8 +491,9 @@ function Sidebar({
             : `opacity 450ms ease-out 300ms, transform 650ms ${EASE_SLIDE} 300ms`,
         }}
       >
-        <ProgressShape shape={shape} progress={progress} fg={fg} narrow={narrow} />
+        {noStrip ? <MenuLines /> : <ProgressShape shape={shape} progress={progress} fg={fg} narrow={narrow} />}
       </button>
+      )}
 
       {/* The sidebar. */}
       <nav
@@ -560,11 +575,7 @@ function Sidebar({
                         className="flex items-center gap-3 rounded-md px-2 py-2 text-[17px] font-semibold opacity-65 transition-opacity hover:opacity-100"
                         style={{ opacity: onWork && scene === p.slug ? 1 : undefined, fontWeight: onWork && scene === p.slug ? 700 : undefined }}
                       >
-                        <span
-                          aria-hidden
-                          className="h-3 w-3 shrink-0 rounded-full border"
-                          style={{ backgroundColor: pastel(p.color, isDark), borderColor: fg }}
-                        />
+                        <Image src={isDark ? p.logo.dark : p.logo.light} alt="" width={20} height={20} unoptimized className="h-5 w-5 shrink-0 object-contain" />
                         {p.title}
                       </a>
                     </li>

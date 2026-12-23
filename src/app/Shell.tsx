@@ -5,14 +5,13 @@ import { flushSync } from "react-dom";
 import { usePathname, useRouter } from "next/navigation";
 import Image from "next/image";
 import Background from "./Background";
-import Doodle from "./Doodle";
 import { MENU_LINE_X, spineTarget, STRIP_LINE_X } from "./spineLayout";
 import { PROJECTS } from "./projects";
 import { BG_DARK, BG_LIGHT, BLACK, INK, ACCENT_BLUE, ACCENT_BLUE_DARK, PROGRESS_TRACK, WHITE, TAB_COLORS } from "./theme";
 
 // The frame around every page: the logo (top left), the light/dark button
-// (bottom left), the left sidebar that shrinks into a progress strip once you
-// scroll, the custom cursor, and the fade between pages.
+// (bottom left), the left sidebar, the custom cursor, and the fade between
+// pages.
 
 const REVEAL_DURATION = 1550;
 const REVEAL_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
@@ -39,22 +38,11 @@ export function useSite(): Site {
   return site;
 }
 
-type Shape = "squiggle" | "bars" | "steps" | "line";
-
-function shapeFor(pathname: string): Shape {
-  if (pathname === "/") return "squiggle";
-  if (pathname === "/about") return "bars";
-  if (pathname === "/and") return "steps";
-  return "line";
-}
-
 export default function Shell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [leaving, setLeaving] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const [scrolled, setScrolled] = useState(false);
   // The scene a stage page (Work, About, And?) is showing, if it has one.
   const [stage, setStage] = useState<{ id: string; index: number; count: number } | null>(null);
   // The color a page asks for behind everything (a project's color).
@@ -101,7 +89,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
 
   // While one page is turning into the next, nothing responds. The curtain
   // takes the pointer, and this stops the things that listen to the whole
-  // window (scrolling, keys, the menu, doodling) before they hear anything.
+  // window (scrolling, keys, the menu) before they hear anything.
   const turning = leaving || arriving;
   useEffect(() => {
     if (!turning) return;
@@ -119,25 +107,6 @@ export default function Shell({ children }: { children: React.ReactNode }) {
     };
   }, [turning]);
 
-  // How far down the page you are (0 to 1), and whether you've left the top.
-  useEffect(() => {
-    const read = () => {
-      const max = document.documentElement.scrollHeight - window.innerHeight;
-      setProgress(max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0);
-      setScrolled(window.scrollY > 32);
-    };
-    read();
-    window.addEventListener("scroll", read, { passive: true });
-    window.addEventListener("resize", read);
-    const ro = new ResizeObserver(read);
-    ro.observe(document.body);
-    return () => {
-      window.removeEventListener("scroll", read);
-      window.removeEventListener("resize", read);
-      ro.disconnect();
-    };
-  }, [pathname]);
-
   // What the current page tells the frame: which scene it's on, and which
   // color it wants behind it.
   useEffect(() => {
@@ -153,8 +122,8 @@ export default function Shell({ children }: { children: React.ReactNode }) {
 
   // A stage page has no scrolling; its progress is how many scenes in you are.
   const scene = stage?.id ?? null;
-  const shownProgress = stage ? (stage.count > 1 ? stage.index / (stage.count - 1) : 0) : progress;
-  const shownScrolled = stage ? stage.index > 0 : scrolled;
+  const progress = stage && stage.count > 1 ? stage.index / (stage.count - 1) : 0;
+  const scrolled = stage ? stage.index > 0 : false;
 
   function toggleTheme() {
     // A previous reveal is skipped to its end so a new click can start at once.
@@ -217,7 +186,6 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         }
       >
         <Background color={backdrop ?? bg} fg={fg} isDark={isDark} />
-        <Doodle key={pathname} isDark={isDark} />
         <div className="relative z-10">{children}</div>
 
         <button
@@ -242,7 +210,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           <ThemeDoodle isDark={isDark} />
         </button>
 
-        <Sidebar pathname={pathname} progress={shownProgress} scrolled={shownScrolled} scene={scene} site={site} />
+        <Sidebar pathname={pathname} progress={progress} scrolled={scrolled} scene={scene} site={site} />
 
         {/* The fade between pages. */}
         <div
@@ -257,8 +225,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   );
 }
 
-// The logo: an S written in one pen stroke, like the progress squiggle, over a
-// small baby blue circle. Pointing at it writes the S again.
+// The logo: an S written in one pen stroke over a small baby blue circle. Pointing at it writes the S again.
 // A pen stroke as a picture that stretches to any length without the pen
 // getting thicker.
 function penStroke(d: string, box: string, color: string, width: number, opacity = 1) {
@@ -324,9 +291,9 @@ function LogoMark({ isDark }: { isDark: boolean }) {
 }
 
 // ---------------------------------------------------------------------------
-// The sidebar. Open at the top of a page; once you scroll it shrinks into a
-// thin strip on the left edge that fills as you go (a different shape on
-// each page). Pointing at the strip (or tapping it) opens the sidebar again.
+// The sidebar. It stays open, except on the And? page: once you scroll there it
+// shrinks into a strip of footsteps on the left edge that fills as you go.
+// Pointing at the strip (or tapping it) opens the sidebar again.
 
 // Tall enough to be the main thing on the left edge; a phone gets a slimmer one.
 const STRIP_HEIGHT = "min(68vh, 680px)";
@@ -396,9 +363,9 @@ function Sidebar({
     setWorkOpen(false);
   }
 
-  // About has no progress strip: its menu stays put, and on a phone a small
-  // menu button stands where the strip would be.
-  const noStrip = pathname === "/about";
+  // Only the And? page has a progress strip. Elsewhere the menu stays put, and
+  // on a phone a small menu button stands where the strip would be.
+  const noStrip = pathname !== "/and";
   // On a phone the sidebar would cover the page, so it only opens on a tap.
   const open = narrow ? pinned : noStrip || !scrolled || hover || pinned;
 
@@ -432,8 +399,6 @@ function Sidebar({
   useEffect(() => {
     if (narrow) return;
     const onMove = (e: MouseEvent) => {
-      // A doodle that wanders into the margin shouldn't pull the menu out.
-      if ("drawing" in document.documentElement.dataset) return;
       if (spineTarget.x !== null && e.clientX <= spineTarget.x + LINE_TOUCH) enter();
       else if (leaveTimer.current === null) leave();
     };
@@ -450,7 +415,6 @@ function Sidebar({
   }, [narrow]);
 
   const tabColor = (label: string) => TAB_COLORS[label as keyof typeof TAB_COLORS][isDark ? "dark" : "light"];
-  const shape = shapeFor(pathname);
   const onWork = pathname === "/";
   const pageGo = (href: string) => {
     setPinned(false);
@@ -491,7 +455,7 @@ function Sidebar({
             : `opacity 450ms ease-out 300ms, transform 650ms ${EASE_SLIDE} 300ms`,
         }}
       >
-        {noStrip ? <MenuLines /> : <ProgressShape shape={shape} progress={progress} fg={fg} narrow={narrow} />}
+        {noStrip ? <MenuLines /> : <Footsteps progress={progress} fg={fg} narrow={narrow} />}
       </button>
       )}
 
@@ -603,16 +567,12 @@ function Sidebar({
 }
 
 // ---------------------------------------------------------------------------
-// The strip's shapes. Each is drawn in a 48 x 400 box and fills in as you go:
-// a cursive line that draws itself (Work), music bars (About), footsteps
-// (And?), and a plain line everywhere else.
-
 // The progress a page reports moves in steps (one per scene). This eases a
-// number toward it every frame, so everything drawn from it glides instead of
-// jumping, and `energy` says how fast it's moving right now (0 = at rest).
+// number toward it every frame, so what's drawn from it glides instead of
+// jumping.
 function useSmoothed(target: number) {
   const cur = useRef(target);
-  const [state, setState] = useState({ p: target, energy: 0, t: 0 });
+  const [value, setValue] = useState(target);
   useEffect(() => {
     let raf = 0;
     let last = performance.now();
@@ -623,77 +583,25 @@ function useSmoothed(target: number) {
       cur.current += diff * (1 - Math.exp(-dt * 4.2));
       if (Math.abs(target - cur.current) < 0.0004) {
         cur.current = target;
-        setState({ p: target, energy: 0, t: now / 1000 });
+        setValue(target);
         return;
       }
-      setState({ p: cur.current, energy: Math.min(1, Math.abs(diff) * 7), t: now / 1000 });
+      setValue(cur.current);
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [target]);
-  return state;
+  return value;
 }
 
-// One long pen scribble, not a repeating pattern. It's a single curve whose
-// shape keeps changing as it goes down: a big loop, a lazy wave, tight little
-// coils, a wide swoop, a small curl, another big loop, and a flourish at the
-// end. Each row is where (in turns of the pen) the shape reaches that
-// setting: how wide it swings, how tall its loops are, and how fast it
-// travels down. Loops form whenever "tall" beats "down".
-const SQUIGGLE_KEYS: { turn: number; wide: number; tall: number; down: number }[] = [
-  { turn: 0, wide: 14, tall: 25, down: 5.6 }, // a big loop
-  { turn: 1.4, wide: 14, tall: 25, down: 5.6 },
-  { turn: 2.1, wide: 8, tall: 0.5, down: 6.5 }, // settles into a wave
-  { turn: 3.4, wide: 16, tall: 0.5, down: 9 }, // a wider, lazier wave
-  { turn: 4.1, wide: 9, tall: 12, down: 3.6 }, // tight little coils
-  { turn: 5.8, wide: 9, tall: 12, down: 3.6 },
-  { turn: 6.5, wide: 17, tall: 2, down: 10 }, // a wide swoop
-  { turn: 7.4, wide: 17, tall: 2, down: 10 },
-  { turn: 8.1, wide: 5, tall: 9, down: 3 }, // a tiny curl
-  { turn: 8.9, wide: 5, tall: 9, down: 3 },
-  { turn: 9.6, wide: 16, tall: 30, down: 6.2 }, // another big loop, bigger
-  { turn: 10.6, wide: 16, tall: 30, down: 6.2 },
-  { turn: 11.3, wide: 11, tall: 17, down: 5 }, // and a flourish
-  { turn: 12.2, wide: 7, tall: 10, down: 4 },
-];
-const SQUIGGLE_POINTS = (() => {
-  const smooth = (x: number) => x * x * (3 - 2 * x);
-  const at = (turn: number) => {
-    let i = 0;
-    while (i < SQUIGGLE_KEYS.length - 2 && turn > SQUIGGLE_KEYS[i + 1].turn) i++;
-    const a = SQUIGGLE_KEYS[i];
-    const b = SQUIGGLE_KEYS[i + 1];
-    const k = smooth(Math.min(1, Math.max(0, (turn - a.turn) / (b.turn - a.turn))));
-    return { wide: a.wide + (b.wide - a.wide) * k, tall: a.tall + (b.tall - a.tall) * k, down: a.down + (b.down - a.down) * k };
-  };
-  const total = SQUIGGLE_KEYS[SQUIGGLE_KEYS.length - 1].turn;
-  const count = Math.round(total * 56);
-  const raw: { x: number; y: number }[] = [];
-  let drift = 0;
-  for (let i = 0; i <= count; i++) {
-    const turn = (i / count) * total;
-    const th = Math.PI / 2 + turn * Math.PI * 2;
-    const m = at(turn);
-    if (i > 0) drift += m.down * ((Math.PI * 2 * total) / count);
-    raw.push({ x: 24 + m.wide * Math.sin(th), y: drift - m.tall * Math.cos(th) });
-  }
-  // Fit the whole scribble between near the top and near the bottom.
-  const ys = raw.map((q) => q.y);
-  const lo = Math.min(...ys);
-  const hi = Math.max(...ys);
-  return raw.map((q) => ({ x: q.x, y: 14 + ((q.y - lo) / (hi - lo)) * 372 }));
-})();
-const SQUIGGLE = SQUIGGLE_POINTS.map((q, i) => `${i === 0 ? "M" : "L"}${q.x.toFixed(1)} ${q.y.toFixed(1)}`).join("");
-
-const PEAKS = [10, 16, 13, 20, 26, 18, 13, 11, 14, 22, 28, 34, 29, 23, 16, 12, 15, 10];
-const BAR_COUNT = 24;
 const STEP_COUNT = 12;
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 
-function ProgressShape({ shape, progress, fg, narrow }: { shape: Shape; progress: number; fg: string; narrow: boolean }) {
-  const { p, energy, t } = useSmoothed(clamp01(progress));
+// Shoe prints walking down the page, filling in as you go. Drawn in a 48 x 400 box.
+function Footsteps({ progress, fg, narrow }: { progress: number; fg: string; narrow: boolean }) {
+  const p = useSmoothed(clamp01(progress));
   return (
     <svg
       aria-hidden
@@ -701,68 +609,29 @@ function ProgressShape({ shape, progress, fg, narrow }: { shape: Shape; progress
       fill="none"
       style={{ height: narrow ? STRIP_HEIGHT_NARROW : STRIP_HEIGHT, width: "auto", aspectRatio: "48 / 400", overflow: "visible" }}
     >
-      {shape === "squiggle" && (
-        <>
-          <path d={SQUIGGLE} stroke={PROGRESS_TRACK} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" opacity="0.5" />
-          <path
-            d={SQUIGGLE}
-            pathLength={1}
-            stroke={fg}
-            strokeWidth="3"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeDasharray="1 1"
-            strokeDashoffset={1 - p}
-          />
-        </>
-      )}
-      {shape === "bars" &&
-        Array.from({ length: BAR_COUNT }).map((_, i) => {
-          const base = 8 + PEAKS[i % PEAKS.length] * 1.05; // up to ~44
-          const pos = p * BAR_COUNT;
-          const level = clamp01(pos - i); // how much of this bar has filled
-          // The bars near the head swell and dance while you move.
-          const near = Math.exp(-(((i + 0.5 - pos) / 2.1) ** 2));
-          const dance = near * energy * (2.5 + 2.5 * Math.sin(t * 14 + i * 1.7));
-          const w = Math.max(5, Math.min(46, base + near * 3 + dance));
-          const y = 6 + i * 16.3;
-          return (
-            <g key={i}>
-              <rect x={1} y={y} width={w} height={7} rx={3.5} fill={PROGRESS_TRACK} opacity={0.45} />
-              <rect x={1} y={y} width={Math.max(0, w * level)} height={7} rx={3.5} fill={fg} />
+      {Array.from({ length: STEP_COUNT }).map((_, i) => {
+        const left = i % 2 === 0;
+        const level = clamp01(p * STEP_COUNT - i + 0.35);
+        // A shoe print pointing down the page: a heel block on top and a
+        // rounded sole below it, with a gap between, and no toes.
+        const foot = (
+          <>
+            <rect x="-3.5" y="-12.5" width="7" height="6.4" rx="3" />
+            <path d="M-3.8 -3 C-5.5 2 -5.8 6 -4.8 9.5 C-4 12.6 4 12.6 4.8 9.5 C5.8 6 5.5 2 3.8 -3 C2 -4.3 -2 -4.3 -3.8 -3 Z" />
+          </>
+        );
+        const tf = `translate(${left ? 13 : 35} ${24 + i * 31.5}) rotate(${left ? 7 : -7}) scale(1.3)`;
+        return (
+          <g key={i}>
+            <g transform={tf} fill={PROGRESS_TRACK} opacity={0.45}>
+              {foot}
             </g>
-          );
-        })}
-      {shape === "steps" &&
-        Array.from({ length: STEP_COUNT }).map((_, i) => {
-          const left = i % 2 === 0;
-          const level = clamp01(p * STEP_COUNT - i + 0.35);
-          // A shoe print pointing down the page: a heel block on top and a
-          // rounded sole below it, with a gap between, and no toes.
-          const foot = (
-            <>
-              <rect x="-3.5" y="-12.5" width="7" height="6.4" rx="3" />
-              <path d="M-3.8 -3 C-5.5 2 -5.8 6 -4.8 9.5 C-4 12.6 4 12.6 4.8 9.5 C5.8 6 5.5 2 3.8 -3 C2 -4.3 -2 -4.3 -3.8 -3 Z" />
-            </>
-          );
-          const tf = `translate(${left ? 13 : 35} ${24 + i * 31.5}) rotate(${left ? 7 : -7}) scale(1.3)`;
-          return (
-            <g key={i}>
-              <g transform={tf} fill={PROGRESS_TRACK} opacity={0.45}>
-                {foot}
-              </g>
-              <g transform={tf} fill={fg} opacity={level}>
-                {foot}
-              </g>
+            <g transform={tf} fill={fg} opacity={level}>
+              {foot}
             </g>
-          );
-        })}
-      {shape === "line" && (
-        <>
-          <line x1="24" y1="10" x2="24" y2="390" stroke={PROGRESS_TRACK} strokeWidth="4" strokeLinecap="round" opacity="0.5" />
-          <line x1="24" y1="10" x2="24" y2={10 + 380 * p} stroke={fg} strokeWidth="4" strokeLinecap="round" />
-        </>
-      )}
+          </g>
+        );
+      })}
     </svg>
   );
 }
@@ -844,7 +713,7 @@ function Cursor({ color }: { color: string }) {
       // Looked up every frame, since things slide and fade under a still pointer.
       const under = seen && !outside ? document.elementFromPoint(at.x, at.y) : null;
       const grab = holding || !!under?.closest('[data-cursor="grab"]');
-      let link = grab || "drawing" in document.documentElement.dataset ? null : (under?.closest("[data-cursor-melt], a, button") ?? null);
+      let link = grab ? null : (under?.closest("[data-cursor-melt], a, button") ?? null);
       if (clicked) {
         const moved = Math.hypot(at.x - clicked.x, at.y - clicked.y) > 6;
         if (moved && under && !clicked.el.contains(under)) clicked = null;
